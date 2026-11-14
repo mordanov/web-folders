@@ -1,7 +1,7 @@
 # Environment variables with secrets
 .env
 .env.local
-.env.*.local
+.env.*
 
 # Docker volumes (generated at runtime)
 recipes_postgres_data/

@@ -49,4 +49,5 @@ jobs:
           ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
             "cd /home/deploy/web-folders && \
              docker compose pull cooking-course && \
-             docker compose up -d --no-deps cooking-course"
+             docker compose up -d --no-deps cooking-course && \
+             (docker image prune -f || true)"

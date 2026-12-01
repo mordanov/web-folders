@@ -68,4 +68,5 @@ jobs:
           ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
             "cd /home/deploy/web-folders && \
              docker compose pull label-system-backend label-system-frontend && \
-             docker compose up -d --no-deps label-system-backend label-system-frontend"
+             docker compose up -d --no-deps label-system-backend label-system-frontend && \
+             (docker image prune -f || true)"

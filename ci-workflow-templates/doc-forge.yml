@@ -71,4 +71,5 @@ jobs:
           ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
             "cd /home/deploy/web-folders && \
              docker compose pull doc-forge-backend doc-forge-frontend && \
-             docker compose up -d --no-deps doc-forge-backend doc-forge-frontend"
+             docker compose up -d --no-deps doc-forge-backend doc-forge-frontend && \
+             (docker image prune -f || true)"

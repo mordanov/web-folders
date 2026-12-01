@@ -85,4 +85,5 @@ jobs:
           ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
             "cd /home/deploy/web-folders && \
              docker compose pull movie-catalog-backend movie-catalog-bot movie-catalog-web && \
-             docker compose up -d --no-deps movie-catalog-backend movie-catalog-bot movie-catalog-web"
+             docker compose up -d --no-deps movie-catalog-backend movie-catalog-bot movie-catalog-web && \
+             (docker image prune -f || true)"

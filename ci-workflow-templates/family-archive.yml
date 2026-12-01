@@ -71,4 +71,5 @@ jobs:
              docker compose pull archive-backend archive-frontend && \
              docker compose up -d --no-deps \
                --scale archive-backend=${ARCHIVE_REPLICAS:-2} \
-               archive-backend archive-frontend"
+               archive-backend archive-frontend && \
+             (docker image prune -f || true)"

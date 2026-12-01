@@ -69,4 +69,5 @@ jobs:
           ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
             "cd /home/deploy/web-folders && \
              docker compose pull admin-routine-backend admin-routine-frontend && \
-             docker compose up -d --no-deps admin-routine-backend admin-routine-frontend"
+             docker compose up -d --no-deps admin-routine-backend admin-routine-frontend && \
+             (docker image prune -f || true)"

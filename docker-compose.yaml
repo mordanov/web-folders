@@ -931,18 +931,24 @@ services:
     volumes:
       - verdecora_bot_data:/data
 
+  # Image pruning (hourly dangling, daily full) and disk-usage alerts: scripts/docker-maintenance.sh
   docker-cleanup:
     image: docker:cli
     restart: unless-stopped
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-    entrypoint: /bin/sh
-    command: >
-      -c "trap exit TERM INT;
-          while :; do
-            sleep ${DOCKER_CLEANUP_INTERVAL:-604800} & wait $${!};
-            docker system prune -af;
-          done"
+      - /:/host-root:ro
+      - ./scripts/docker-maintenance.sh:/docker-maintenance.sh:ro
+    environment:
+      CHECK_INTERVAL: ${DOCKER_CLEANUP_CHECK_INTERVAL:-900}
+      PRUNE_INTERVAL: ${DOCKER_CLEANUP_PRUNE_INTERVAL:-3600}
+      FULL_PRUNE_INTERVAL: ${DOCKER_CLEANUP_INTERVAL:-86400}
+      DISK_ALERT_PERCENT: ${DISK_ALERT_PERCENT:-80}
+      DISK_EMERGENCY_PERCENT: ${DISK_EMERGENCY_PERCENT:-90}
+      DISK_ALERT_TELEGRAM_TOKEN: ${DISK_ALERT_TELEGRAM_TOKEN:-${VERDECORA_TELEGRAM_TOKEN:-}}
+      DISK_ALERT_CHAT_ID: ${DISK_ALERT_CHAT_ID:-${VERDECORA_CHAT_ID:-}}
+      DISK_ALERT_HOST_LABEL: ${DISK_ALERT_HOST_LABEL:-miveralta VPS}
+    entrypoint: ["/bin/sh", "/docker-maintenance.sh"]
 
 volumes:
   recipes_postgres_data:

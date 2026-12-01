@@ -74,4 +74,5 @@ jobs:
                docker compose up -d --no-deps reminders2-backend reminders2-frontend; \
              else \
                echo 'reminders2 infrastructure is not running yet; images were published for bootstrap'; \
-             fi"
+             fi && \
+             (docker image prune -f || true)"

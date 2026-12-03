@@ -65,6 +65,13 @@ jobs:
           COOKING_COURSE_GC_EMAIL="${COOKING_COURSE_GC_EMAIL:-placeholder-cooking-email}" \
           COOKING_COURSE_GC_PASSWORD="${COOKING_COURSE_GC_PASSWORD:-placeholder-cooking-password}" \
           COOKING_COURSE_JWT_SECRET="${COOKING_COURSE_JWT_SECRET:-placeholder-cooking-jwt-secret}" \
+          FITSTARS_GC_EMAIL="${FITSTARS_GC_EMAIL:-placeholder-fitstars-email}" \
+          FITSTARS_GC_PASSWORD="${FITSTARS_GC_PASSWORD:-placeholder-fitstars-password}" \
+          FITSTARS_JWT_SECRET="${FITSTARS_JWT_SECRET:-placeholder-fitstars-jwt-secret}" \
+          FITSTARS_S3_MEDIA_BASE_URL="${FITSTARS_S3_MEDIA_BASE_URL:-https://example.invalid/fitstars}" \
+          FITSTARS_S3_READ_ACCESS_KEY="${FITSTARS_S3_READ_ACCESS_KEY:-placeholder-fitstars-read-access}" \
+          FITSTARS_S3_READ_SECRET_KEY="${FITSTARS_S3_READ_SECRET_KEY:-placeholder-fitstars-read-secret}" \
+          FITSTARS_RELEASE_ID="${FITSTARS_RELEASE_ID:-placeholder-fitstars-release}" \
           FILE_UPLOADER_BOT_BOT_TOKEN="${FILE_UPLOADER_BOT_BOT_TOKEN:-placeholder-file-uploader-bot-token}" \
           FILE_UPLOADER_BOT_ARCHIVE_FOLDER_ID="${FILE_UPLOADER_BOT_ARCHIVE_FOLDER_ID:-1}" \
           docker compose -f docker-compose.yaml config > /dev/null

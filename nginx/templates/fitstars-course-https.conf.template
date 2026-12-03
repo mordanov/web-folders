@@ -1,0 +1,16 @@
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${FITSTARS_SERVER_NAMES};
+
+    ssl_certificate /etc/letsencrypt/live/${FITSTARS_PRIMARY_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${FITSTARS_PRIMARY_DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    location / {
+        set $fitstars_course http://fitstars-course:8000;
+        proxy_pass $fitstars_course;
+        include /etc/nginx/snippets/proxy-common.conf;
+        proxy_read_timeout 60s;
+    }
+}

@@ -906,7 +906,7 @@ services:
       - "8000"
 
   fitstars-course:
-    image: ghcr.io/mordanov/fitstars-course:${FITSTARS_IMAGE_TAG:-latest}
+    image: ${FITSTARS_IMAGE_REPOSITORY:-ghcr.io/mordanov/fitstars-course}:${FITSTARS_IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       GC_EMAIL: ${FITSTARS_GC_EMAIL:?FITSTARS_GC_EMAIL is required}
@@ -919,9 +919,9 @@ services:
       S3_ACCESS_KEY: ${FITSTARS_S3_READ_ACCESS_KEY:?FITSTARS_S3_READ_ACCESS_KEY is required}
       S3_SECRET_KEY: ${FITSTARS_S3_READ_SECRET_KEY:?FITSTARS_S3_READ_SECRET_KEY is required}
     volumes:
-      - /srv/fitstars-course/releases/${FITSTARS_RELEASE_ID:?FITSTARS_RELEASE_ID is required}:/app/release:ro
-      - /srv/fitstars-course/state:/app/state
-      - /srv/fitstars-course/updates:/app/updates:ro
+      - ${FITSTARS_DATA_ROOT:-/srv/fitstars-course}/releases/${FITSTARS_RELEASE_ID:?FITSTARS_RELEASE_ID is required}:/app/release:ro
+      - ${FITSTARS_DATA_ROOT:-/srv/fitstars-course}/state:/app/state
+      - ${FITSTARS_DATA_ROOT:-/srv/fitstars-course}/updates:/app/updates:ro
     expose:
       - "8000"
 

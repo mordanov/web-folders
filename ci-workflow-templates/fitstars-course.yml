@@ -1,0 +1,56 @@
+name: Publish FitStars
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Restart the provisioned VPS service after acceptance
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency: fitstars-production
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/mordanov/fitstars-course:${{ github.sha }}
+            ghcr.io/mordanov/fitstars-course:latest
+
+  deploy:
+    if: inputs.deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Restart FitStars on the VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          test -n "$VPS_KNOWN_HOSTS"
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_fitstars
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_fitstars -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -- "$VPS_USER@$VPS_HOST" \
+            'cd /home/deploy/web-folders && docker compose pull fitstars-course && docker compose up -d --no-deps fitstars-course'
+          curl --fail --silent --show-error --retry 5 --retry-all-errors https://fitness.miveralta.ru/health

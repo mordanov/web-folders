@@ -245,6 +245,15 @@ sites:
       primary_var: SOLFEO_PRIMARY_DOMAIN
       server_names_var: SOLFEO_SERVER_NAMES
 
+  - id: fitstars-course
+    priority: 230
+    cert_label: fitstars-course
+    domain:
+      primary_var: FITSTARS_PRIMARY_DOMAIN
+      server_names_var: FITSTARS_SERVER_NAMES
+    health_path: /health
+    compose_services: [fitstars-course]
+
 workers:
   # Solfeo Telegram polling now belongs to the isolated product deployment.
   - id: fuel-weather-bot

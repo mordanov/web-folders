@@ -74,6 +74,8 @@ jobs:
           FITSTARS_RELEASE_ID="${FITSTARS_RELEASE_ID:-placeholder-fitstars-release}" \
           FILE_UPLOADER_BOT_BOT_TOKEN="${FILE_UPLOADER_BOT_BOT_TOKEN:-placeholder-file-uploader-bot-token}" \
           FILE_UPLOADER_BOT_ARCHIVE_FOLDER_ID="${FILE_UPLOADER_BOT_ARCHIVE_FOLDER_ID:-1}" \
+          ASSISTANT_POSTGRES_PASSWORD="${ASSISTANT_POSTGRES_PASSWORD:-placeholder-assistant-db-password}" \
+          ASSISTANT_IMAGE="${ASSISTANT_IMAGE:-ghcr.io/mordanov/miveralta-assistant-backend:placeholder}" \
           docker compose -f docker-compose.yaml config > /dev/null
 
   deploy:

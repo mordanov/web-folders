@@ -276,6 +276,8 @@ services:
       COOKING_COURSE_SERVER_NAMES: ${COOKING_COURSE_SERVER_NAMES:-cooking.example.com}
       FITSTARS_PRIMARY_DOMAIN: ${FITSTARS_PRIMARY_DOMAIN:-fitness.miveralta.ru}
       FITSTARS_SERVER_NAMES: ${FITSTARS_SERVER_NAMES:-fitness.miveralta.ru}
+      ASSISTANT_PRIMARY_DOMAIN: ${ASSISTANT_PRIMARY_DOMAIN:-assistant.miveralta.ru}
+      ASSISTANT_SERVER_NAMES: ${ASSISTANT_SERVER_NAMES:-assistant.miveralta.ru}
       REMINDERS2_AUTH_USER_1_USERNAME: ${REMINDERS2_AUTH_USER_1_USERNAME:?REMINDERS2_AUTH_USER_1_USERNAME is required}
       REMINDERS2_AUTH_USER_1_PASSWORD: ${REMINDERS2_AUTH_USER_1_PASSWORD:?REMINDERS2_AUTH_USER_1_PASSWORD is required}
       REMINDERS2_AUTH_USER_2_USERNAME: ${REMINDERS2_AUTH_USER_2_USERNAME:?REMINDERS2_AUTH_USER_2_USERNAME is required}
@@ -974,6 +976,45 @@ services:
       DISK_ALERT_HOST_LABEL: ${DISK_ALERT_HOST_LABEL:-miveralta VPS}
     entrypoint: ["/bin/sh", "/docker-maintenance.sh"]
 
+  # ── Miveralta Assistant (isolated pgvector DB; see family-assistant/deploy/README.md) ──
+  assistant-db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: assistant
+      POSTGRES_USER: assistant
+      POSTGRES_PASSWORD: ${ASSISTANT_POSTGRES_PASSWORD:?set ASSISTANT_POSTGRES_PASSWORD}
+    volumes:
+      - assistant-db-data:/var/lib/postgresql/data
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U assistant -d assistant"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  assistant-migrate:
+    image: ${ASSISTANT_IMAGE:?set ASSISTANT_IMAGE to an immutable digest}
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    environment: &assistant-env
+      MIVERALTA_ENVIRONMENT: ${ASSISTANT_ENVIRONMENT:-staging}
+      MIVERALTA_DATABASE_URL: postgresql+asyncpg://assistant:${ASSISTANT_POSTGRES_PASSWORD}@assistant-db:5432/assistant
+      # Staging only. Leave unset in production; the API refuses to start if it is set there.
+      MIVERALTA_PROBE_TOKEN: ${ASSISTANT_PROBE_TOKEN:-}
+    depends_on:
+      assistant-db:
+        condition: service_healthy
+
+  assistant-api:
+    image: ${ASSISTANT_IMAGE:?set ASSISTANT_IMAGE to an immutable digest}
+    restart: unless-stopped
+    environment: *assistant-env
+    mem_limit: 256m
+    depends_on:
+      assistant-migrate:
+        condition: service_completed_successfully
+
 volumes:
   recipes_postgres_data:
   solfeo_telegram_prototype_data:
@@ -996,6 +1037,7 @@ volumes:
   doc_forge_cache:
   doc_forge_output:
   reminders2_postgres_data:
+  assistant-db-data:
 
 networks:
   solfeo_proxy:

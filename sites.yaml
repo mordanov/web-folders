@@ -254,6 +254,15 @@ sites:
     health_path: /health
     compose_services: [fitstars-course]
 
+  - id: assistant
+    priority: 240
+    cert_label: assistant
+    domain:
+      primary_var: ASSISTANT_PRIMARY_DOMAIN
+      server_names_var: ASSISTANT_SERVER_NAMES
+    health_path: /health/ready
+    compose_services: [assistant-db, assistant-migrate, assistant-api]
+
 workers:
   # Solfeo Telegram polling now belongs to the isolated product deployment.
   - id: fuel-weather-bot

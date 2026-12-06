@@ -261,7 +261,7 @@ sites:
       primary_var: ASSISTANT_PRIMARY_DOMAIN
       server_names_var: ASSISTANT_SERVER_NAMES
     health_path: /health/ready
-    compose_services: [assistant-db, assistant-migrate, assistant-api]
+    compose_services: [assistant-db, assistant-migrate, assistant-worker, assistant-scheduler, assistant-api]
 
 workers:
   # Solfeo Telegram polling now belongs to the isolated product deployment.

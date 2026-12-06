@@ -1007,6 +1007,7 @@ services:
       MIVERALTA_ADMIN_USERNAME: ${ASSISTANT_ADMIN_USERNAME:-admin}
       # Used once, when no administrator exists yet; never overwrites an existing password.
       MIVERALTA_ADMIN_BOOTSTRAP_PASSWORD: ${ASSISTANT_ADMIN_BOOTSTRAP_PASSWORD:-}
+      MIVERALTA_ATTACHMENT_DIR: /app/data/attachments
     depends_on:
       assistant-db:
         condition: service_healthy
@@ -1016,9 +1017,39 @@ services:
     restart: unless-stopped
     environment: *assistant-env
     mem_limit: 256m
+    volumes:
+      - assistant-attachments:/app/data/attachments
     depends_on:
       assistant-migrate:
         condition: service_completed_successfully
+      assistant-worker:
+        condition: service_healthy
+      assistant-scheduler:
+        condition: service_healthy
+
+  assistant-worker:
+    image: ${ASSISTANT_IMAGE:?set ASSISTANT_IMAGE to an immutable digest}
+    restart: unless-stopped
+    environment: *assistant-env
+    command: ["python", "-m", "scripts.capture_jobs", "worker"]
+    depends_on: &assistant-jobs-migrated
+      assistant-migrate:
+        condition: service_completed_successfully
+    mem_limit: 192m
+    healthcheck: &assistant-job-health
+      test: ["CMD", "python", "-m", "scripts.capture_jobs", "health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  assistant-scheduler:
+    image: ${ASSISTANT_IMAGE:?set ASSISTANT_IMAGE to an immutable digest}
+    restart: unless-stopped
+    environment: *assistant-env
+    command: ["python", "-m", "scripts.capture_jobs", "scheduler"]
+    depends_on: *assistant-jobs-migrated
+    mem_limit: 128m
+    healthcheck: *assistant-job-health
 
 volumes:
   recipes_postgres_data:
@@ -1043,6 +1074,7 @@ volumes:
   doc_forge_output:
   reminders2_postgres_data:
   assistant-db-data:
+  assistant-attachments:
 
 networks:
   solfeo_proxy:

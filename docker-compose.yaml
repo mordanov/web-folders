@@ -1002,6 +1002,11 @@ services:
       MIVERALTA_DATABASE_URL: postgresql+asyncpg://assistant:${ASSISTANT_POSTGRES_PASSWORD}@assistant-db:5432/assistant
       # Staging only. Leave unset in production; the API refuses to start if it is set there.
       MIVERALTA_PROBE_TOKEN: ${ASSISTANT_PROBE_TOKEN:-}
+      # Required (32+ chars); the API refuses to start in staging/production without it.
+      MIVERALTA_SECRET_KEY: ${ASSISTANT_SECRET_KEY:-}
+      MIVERALTA_ADMIN_USERNAME: ${ASSISTANT_ADMIN_USERNAME:-admin}
+      # Used once, when no administrator exists yet; never overwrites an existing password.
+      MIVERALTA_ADMIN_BOOTSTRAP_PASSWORD: ${ASSISTANT_ADMIN_BOOTSTRAP_PASSWORD:-}
     depends_on:
       assistant-db:
         condition: service_healthy

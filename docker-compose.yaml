@@ -1043,7 +1043,7 @@ services:
     depends_on: &assistant-jobs-migrated
       assistant-migrate:
         condition: service_completed_successfully
-    mem_limit: 192m
+    mem_limit: 256m
     healthcheck: &assistant-job-health
       test: ["CMD", "python", "-m", "scripts.capture_jobs", "health"]
       interval: 10s
@@ -1056,7 +1056,7 @@ services:
     environment: *assistant-env
     command: ["python", "-m", "scripts.capture_jobs", "scheduler"]
     depends_on: *assistant-jobs-migrated
-    mem_limit: 128m
+    mem_limit: 256m
     healthcheck: *assistant-job-health
 
 volumes:

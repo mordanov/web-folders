@@ -1015,7 +1015,14 @@ services:
   assistant-api:
     image: ${ASSISTANT_IMAGE:?set ASSISTANT_IMAGE to an immutable digest}
     restart: unless-stopped
-    environment: *assistant-env
+    environment:
+      <<: *assistant-env
+      MIVERALTA_TMDB_API_KEY: ${ASSISTANT_TMDB_API_KEY:-}
+      MIVERALTA_MOVIES_BASE_URL: ${ASSISTANT_MOVIES_BASE_URL:-}
+      MIVERALTA_MOVIES_TOKEN: ${ASSISTANT_MOVIES_TOKEN:-}
+      MIVERALTA_GOOGLE_OAUTH_CLIENT_ID: ${ASSISTANT_GOOGLE_OAUTH_CLIENT_ID:-}
+      MIVERALTA_GOOGLE_OAUTH_CLIENT_SECRET: ${ASSISTANT_GOOGLE_OAUTH_CLIENT_SECRET:-}
+      MIVERALTA_GOOGLE_OAUTH_REDIRECT_URI: ${ASSISTANT_GOOGLE_OAUTH_REDIRECT_URI:-}
     mem_limit: 256m
     volumes:
       - assistant-attachments:/app/data/attachments

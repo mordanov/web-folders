@@ -19,7 +19,7 @@ if [ "${PLAN_ONLY:-0}" = 1 ]; then
     printf 'PLAN verify checksum artifact=%s\n' "$checksum"
   done
   echo "PLAN merge role state"
-  while IFS=$'\t' read -r \
+  while IFS=$'\t' read -r -u 3 \
     source_id container admin_role admin_database source_database \
     target_database owner action extensions
   do
@@ -27,15 +27,15 @@ if [ "${PLAN_ONLY:-0}" = 1 ]; then
     printf 'PLAN create database=%s owner=%s\n' "$target_database" "$owner"
     printf 'PLAN restore database=%s artifact=%s.dump owner=%s extensions=%s\n' \
       "$target_database" "$target_database" "$owner" "$extensions"
-  done < <(manifest_databases)
+  done 3< <(manifest_databases)
   echo "PLAN apply role settings"
-  while IFS=$'\t' read -r \
+  while IFS=$'\t' read -r -u 3 \
     source_id container admin_role admin_database source_database \
     target_database owner action extensions
   do
     [ "$action" = restore ] || continue
     printf 'PLAN analyze database=%s\n' "$target_database"
-  done < <(manifest_databases)
+  done 3< <(manifest_databases)
   exit 0
 fi
 
@@ -131,7 +131,7 @@ compose exec -T \
     -d postgres \
   < "$work_dir/globals.sql"
 
-while IFS=$'\t' read -r \
+while IFS=$'\t' read -r -u 3 \
   source_id container admin_role admin_database source_database \
   target_database owner action extensions
 do
@@ -169,7 +169,7 @@ do
       -U "$target_admin_role" \
       -d "$target_database" \
       "/migration/$timestamp/$artifact"
-done < <(manifest_databases)
+done 3< <(manifest_databases)
 
 compose exec -T \
   -e PGPASSFILE=/migration/.pgpass \
@@ -180,7 +180,7 @@ compose exec -T \
     -d postgres \
   < "$work_dir/settings.sql"
 
-while IFS=$'\t' read -r \
+while IFS=$'\t' read -r -u 3 \
   source_id container admin_role admin_database source_database \
   target_database owner action extensions
 do
@@ -193,6 +193,6 @@ do
       -U "$target_admin_role" \
       -d "$target_database" \
       -c "ANALYZE"
-done < <(manifest_databases)
+done 3< <(manifest_databases)
 
 echo "restored 24 application databases into postgres-next"

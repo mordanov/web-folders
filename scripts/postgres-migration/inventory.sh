@@ -11,19 +11,21 @@ validate_timestamp "$timestamp"
 validate_manifest
 
 if [ "${PLAN_ONLY:-0}" = 1 ]; then
-  while IFS=$'\t' read -r source_id container admin_role admin_database; do
+  while IFS=$'\t' read -r -u 3 \
+    source_id container admin_role admin_database
+  do
     printf 'PLAN inventory source=%s container=%s admin_role=%s admin_database=%s\n' \
       "$source_id" "$container" "$admin_role" "$admin_database"
     printf 'PLAN role export source=%s container=%s\n' "$source_id" "$container"
-  done < <(manifest_sources)
+  done 3< <(manifest_sources)
 
-  while IFS=$'\t' read -r \
+  while IFS=$'\t' read -r -u 3 \
     source_id container admin_role admin_database source_database \
     target_database owner action extensions
   do
     printf 'PLAN database inventory source=%s container=%s database=%s action=%s\n' \
       "$source_id" "$container" "$source_database" "$action"
-  done < <(manifest_databases)
+  done 3< <(manifest_databases)
   exit 0
 fi
 
@@ -36,7 +38,7 @@ chmod 700 "$report_dir"
 umask 077
 
 last_container=""
-while IFS=$'\t' read -r \
+while IFS=$'\t' read -r -u 3 \
   source_id container admin_role admin_database source_database \
   target_database owner action extensions
 do
@@ -118,7 +120,7 @@ SELECT json_build_object(
 );
 " \
     >> "$report_dir/database-inventory.jsonl"
-done < <(manifest_databases)
+done 3< <(manifest_databases)
 
 chmod 600 "$report_dir"/*.jsonl
 echo "inventory written to $report_dir"

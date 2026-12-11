@@ -92,6 +92,25 @@ def test_s3_upload_streams_without_docker_cp():
     assert "ServerSideEncryption" not in uploader
 
 
+def test_manifest_loops_use_a_stdin_isolated_file_descriptor():
+    scripts = [
+        ROOT / "scripts" / "postgres-migration" / name
+        for name in (
+            "inventory.sh",
+            "dump-all.sh",
+            "restore-all.sh",
+            "validate-target.sh",
+            "cutover.sh",
+        )
+    ]
+
+    for script in scripts:
+        content = script.read_text()
+        assert "read -r -u 3" in content
+        assert "done 3< <(manifest_" in content
+        assert "done < <(manifest_" not in content
+
+
 def test_restore_plan_covers_exact_target_database_set_and_extensions():
     result = run_plan_only(RESTORE_ALL, "restore-test")
 

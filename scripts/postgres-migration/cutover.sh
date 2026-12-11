@@ -165,7 +165,9 @@ PY
 
 verify_zero_source_writes() {
   local source_id container admin_role admin_database connections
-  while IFS=$'\t' read -r source_id container admin_role admin_database; do
+  while IFS=$'\t' read -r -u 3 \
+    source_id container admin_role admin_database
+  do
     connections="$(
       docker exec "$container" \
         psql -X -v ON_ERROR_STOP=1 -At \
@@ -183,7 +185,7 @@ WHERE datname IS NOT NULL
       echo "$container still has $connections client connections" >&2
       exit 1
     fi
-  done < <(manifest_sources)
+  done 3< <(manifest_sources)
 }
 
 wait_for_health() {

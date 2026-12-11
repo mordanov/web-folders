@@ -18,14 +18,14 @@ validate_manifest
 
 if [ "${PLAN_ONLY:-0}" = 1 ]; then
   echo "PLAN target database count=24"
-  while IFS=$'\t' read -r \
+  while IFS=$'\t' read -r -u 3 \
     source_id container admin_role admin_database source_database \
     target_database owner action extensions
   do
     [ "$action" = restore ] || continue
     printf 'PLAN validate database=%s owner=%s extensions=%s\n' \
       "$target_database" "$owner" "$extensions"
-  done < <(manifest_databases)
+  done 3< <(manifest_databases)
   echo "PLAN postgis smoke database=ideal_city"
   echo "PLAN vector smoke database=assistant"
   exit 0
@@ -113,7 +113,7 @@ fi
 target_inventory="$report_dir/target-inventory.jsonl"
 : > "$target_inventory"
 chmod 600 "$target_inventory"
-while IFS=$'\t' read -r \
+while IFS=$'\t' read -r -u 3 \
   source_id container admin_role admin_database source_database \
   target_database owner action extensions
 do
@@ -160,7 +160,7 @@ SELECT json_build_object(
 );
 " \
     >> "$target_inventory"
-done < <(manifest_databases)
+done 3< <(manifest_databases)
 
 compose exec -T \
   -e PGPASSFILE=/migration/.pgpass \

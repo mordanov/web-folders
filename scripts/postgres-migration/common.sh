@@ -199,10 +199,11 @@ upload_artifact() {
   if [ -n "${BACKUP_S3_ENDPOINT_URL:-}" ]; then
     endpoint_args=(--endpoint-url "$BACKUP_S3_ENDPOINT_URL")
   fi
-  aws_command "${endpoint_args[@]}" s3 cp \
-    "$local_path" \
-    "s3://${BACKUP_S3_BUCKET}/${object_key}" \
-    --sse AES256 \
+  aws_command "${endpoint_args[@]}" s3api put-object \
+    --bucket "$BACKUP_S3_BUCKET" \
+    --key "$object_key" \
+    --body "$local_path" \
+    --server-side-encryption AES256 \
     >/dev/null
   aws_command "${endpoint_args[@]}" s3api head-object \
     --bucket "$BACKUP_S3_BUCKET" \

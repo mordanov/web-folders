@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "target": {
+    "service": "recipes-db",
+    "temporary_service": "postgres-next",
+    "volume": "web-folders_shared_postgres_data",
+    "version": "18.7"
+  },
+  "sources": [
+    {
+      "id": "recipes",
+      "container": "web-folders-recipes-db-1",
+      "admin_role": "recipes_user",
+      "admin_database": "recipes",
+      "databases": [
+        {
+          "source_database": "archive",
+          "target_database": "archive",
+          "owner": "archive_user",
+          "extensions": ["pgcrypto", "plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "auth2db",
+          "target_database": "auth2db",
+          "owner": "auth2user",
+          "extensions": ["pgcrypto", "plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "authdb",
+          "target_database": "authdb",
+          "owner": "authuser",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "budget",
+          "target_database": "budget",
+          "owner": "budget_user",
+          "extensions": ["plpgsql", "uuid-ossp"],
+          "action": "restore"
+        },
+        {
+          "source_database": "doc_forge",
+          "target_database": "doc_forge",
+          "owner": "doc_forge_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "flying_search_bot",
+          "target_database": "flying_search_bot",
+          "owner": "flying_search_bot_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "fuel_weather",
+          "target_database": "fuel_weather",
+          "owner": "fuel_weather_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "google_timeline",
+          "target_database": "google_timeline",
+          "owner": "google_timeline_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "home_resources",
+          "target_database": "home_resources",
+          "owner": "home_resources_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "ideal_city",
+          "target_database": "ideal_city",
+          "owner": "ideal_city_user",
+          "extensions": ["plpgsql", "postgis"],
+          "action": "restore"
+        },
+        {
+          "source_database": "labels",
+          "target_database": "labels",
+          "owner": "labels_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "mathracers",
+          "target_database": "mathracers",
+          "owner": "mathracers_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "moviecatalog",
+          "target_database": "moviecatalog",
+          "owner": "movies",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "news",
+          "target_database": "news",
+          "owner": "news_user",
+          "extensions": ["pgcrypto", "plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "poetry",
+          "target_database": "poetry",
+          "owner": "poetry_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "portuguese_expenses",
+          "target_database": "portuguese_expenses",
+          "owner": "portuguese_expenses_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "postgres",
+          "target_database": "postgres",
+          "owner": "recipes_user",
+          "extensions": ["plpgsql"],
+          "action": "system"
+        },
+        {
+          "source_database": "recipes",
+          "target_database": "recipes",
+          "owner": "recipes_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "reminders",
+          "target_database": "reminders",
+          "owner": "reminders_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "reminders2",
+          "target_database": "web-folders-recipes-reminders2-legacy",
+          "owner": "reminders2_user",
+          "extensions": ["plpgsql"],
+          "action": "archive-only"
+        },
+        {
+          "source_database": "servinga",
+          "target_database": "servinga",
+          "owner": "servinga_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "ticket_manager",
+          "target_database": "ticket_manager",
+          "owner": "ticket_manager_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        },
+        {
+          "source_database": "travelsearch",
+          "target_database": "travelsearch",
+          "owner": "travelsearch",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        }
+      ]
+    },
+    {
+      "id": "assistant",
+      "container": "web-folders-assistant-db-1",
+      "admin_role": "assistant",
+      "admin_database": "assistant",
+      "databases": [
+        {
+          "source_database": "assistant",
+          "target_database": "assistant",
+          "owner": "assistant",
+          "extensions": ["plpgsql", "vector"],
+          "action": "restore"
+        },
+        {
+          "source_database": "postgres",
+          "target_database": "postgres",
+          "owner": "assistant",
+          "extensions": ["plpgsql"],
+          "action": "system"
+        }
+      ]
+    },
+    {
+      "id": "reminders2",
+      "container": "web-folders-reminders2-db-1",
+      "admin_role": "reminders2_user",
+      "admin_database": "reminders2",
+      "databases": [
+        {
+          "source_database": "postgres",
+          "target_database": "postgres",
+          "owner": "reminders2_user",
+          "extensions": ["plpgsql"],
+          "action": "system"
+        },
+        {
+          "source_database": "reminders2",
+          "target_database": "reminders2",
+          "owner": "reminders2_user",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        }
+      ]
+    },
+    {
+      "id": "solfeo",
+      "container": "solfeo-production-postgres-1",
+      "admin_role": "postgres",
+      "admin_database": "solfeo",
+      "databases": [
+        {
+          "source_database": "postgres",
+          "target_database": "postgres",
+          "owner": "postgres",
+          "extensions": ["plpgsql"],
+          "action": "system"
+        },
+        {
+          "source_database": "solfeo",
+          "target_database": "solfeo",
+          "owner": "solfeo_migrator",
+          "extensions": ["plpgsql"],
+          "action": "restore"
+        }
+      ]
+    }
+  ],
+  "role_authority": {
+    "reminders2_user": "web-folders-reminders2-db-1"
+  }
+}

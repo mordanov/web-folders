@@ -106,6 +106,14 @@ SELECT json_build_object(
     FROM pg_stat_activity
     WHERE datname = current_database()
       AND pid <> pg_backend_pid()
+  ),
+  'sequences', (
+    SELECT COALESCE(json_agg(json_build_object(
+      'schema', schemaname,
+      'name', sequencename,
+      'last_value', last_value
+    ) ORDER BY schemaname, sequencename), '[]'::json)
+    FROM pg_sequences
   )
 );
 " \

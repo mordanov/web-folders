@@ -6,6 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 INVENTORY = ROOT / "scripts" / "postgres-migration" / "inventory.sh"
 DUMP_ALL = ROOT / "scripts" / "postgres-migration" / "dump-all.sh"
+RESTORE_ALL = ROOT / "scripts" / "postgres-migration" / "restore-all.sh"
+VALIDATE_TARGET = ROOT / "scripts" / "postgres-migration" / "validate-target.sh"
 
 
 def run_plan_only(script: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -74,3 +76,27 @@ def test_real_dump_mode_fails_before_docker_when_s3_is_not_configured():
     assert result.returncode != 0
     assert "BACKUP_S3_BUCKET is required" in result.stderr
     assert "docker compose" not in result.stdout
+
+
+def test_restore_plan_covers_exact_target_database_set_and_extensions():
+    result = run_plan_only(RESTORE_ALL, "restore-test")
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count("PLAN verify checksum") == 29
+    assert result.stdout.count("PLAN merge role state") == 1
+    assert result.stdout.count("PLAN create database=") == 24
+    assert result.stdout.count("PLAN restore database=") == 24
+    assert result.stdout.count("PLAN apply role settings") == 1
+    assert result.stdout.count("PLAN analyze database=") == 24
+    assert "web-folders-recipes-reminders2-legacy" not in result.stdout
+    assert "PLAN restore database=reminders2" in result.stdout
+
+
+def test_target_validation_plan_checks_every_database_and_special_extensions():
+    result = run_plan_only(VALIDATE_TARGET, "restore-test")
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count("PLAN validate database=") == 24
+    assert "PLAN postgis smoke database=ideal_city" in result.stdout
+    assert "PLAN vector smoke database=assistant" in result.stdout
+    assert "PLAN target database count=24" in result.stdout

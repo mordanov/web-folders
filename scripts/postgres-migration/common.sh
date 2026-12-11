@@ -107,16 +107,44 @@ PY
 }
 
 prepare_pgpass() {
+  local connection_host="$1"
   local container="$1"
   local admin_role="$2"
   local password
+  local escaped_host escaped_role escaped_password
 
   password="$(docker exec "$container" printenv POSTGRES_PASSWORD)"
   if [ -z "$password" ]; then
     echo "POSTGRES_PASSWORD is unavailable in $container" >&2
     exit 1
   fi
-  printf '%s:5432:*:%s:%s\n' "$container" "$admin_role" "$password" \
+  escaped_host="$(printf '%s' "$connection_host" | sed 's/\\/\\\\/g; s/:/\\:/g')"
+  escaped_role="$(printf '%s' "$admin_role" | sed 's/\\/\\\\/g; s/:/\\:/g')"
+  escaped_password="$(printf '%s' "$password" | sed 's/\\/\\\\/g; s/:/\\:/g')"
+  printf '%s:5432:*:%s:%s\n' \
+    "$escaped_host" "$escaped_role" "$escaped_password" \
+    | compose exec -T migration-utility \
+      sh -ec 'umask 077; cat > /migration/.pgpass'
+  unset password
+}
+
+prepare_target_pgpass() {
+  local connection_host="postgres-next"
+  local target_container="$1"
+  local admin_role="$2"
+  local password
+  local escaped_host escaped_role escaped_password
+
+  password="$(docker exec "$target_container" printenv POSTGRES_PASSWORD)"
+  if [ -z "$password" ]; then
+    echo "POSTGRES_PASSWORD is unavailable in postgres-next" >&2
+    exit 1
+  fi
+  escaped_host="$(printf '%s' "$connection_host" | sed 's/\\/\\\\/g; s/:/\\:/g')"
+  escaped_role="$(printf '%s' "$admin_role" | sed 's/\\/\\\\/g; s/:/\\:/g')"
+  escaped_password="$(printf '%s' "$password" | sed 's/\\/\\\\/g; s/:/\\:/g')"
+  printf '%s:5432:*:%s:%s\n' \
+    "$escaped_host" "$escaped_role" "$escaped_password" \
     | compose exec -T migration-utility \
       sh -ec 'umask 077; cat > /migration/.pgpass'
   unset password
@@ -128,6 +156,20 @@ ensure_utility() {
     echo "migration-utility is not running; start the migration profile first" >&2
     exit 1
   fi
+}
+
+ensure_target() {
+  local target_container
+  target_container="$(compose ps -q postgres-next)"
+  if [ -z "$target_container" ]; then
+    echo "postgres-next is not running" >&2
+    exit 1
+  fi
+  if [ "$(docker inspect -f '{{.State.Health.Status}}' "$target_container")" != healthy ]; then
+    echo "postgres-next is not healthy" >&2
+    exit 1
+  fi
+  printf '%s\n' "$target_container"
 }
 
 s3_object_key() {

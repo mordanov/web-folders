@@ -411,8 +411,8 @@ cutover; it does not rewrite Solfeo application code.
 
   Export source role JSONL through the same utility. Generate SHA-256 checksums
   and upload every artifact with the admin-routine container's boto3 client
-  using SSE. Require a successful `head_object` with matching byte size before
-  deleting the temporary container copy. Keep final-cutover dumps local until
+  over TLS using SigV4. Require a successful `head_object` with matching byte
+  size before completing the upload. Keep final-cutover dumps local until
   validation succeeds.
 
 - [ ] **Step 5: Run dry-run tests and commit**

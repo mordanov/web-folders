@@ -133,9 +133,9 @@ Alpine/Debian and extension-version differences.
 
 ### Phase 1: Preflight
 
-1. Reconcile deployed Compose state with source control. In particular,
-   `assistant-db` is present on the VPS but absent from the tagged local
-   `docker-compose.yaml`.
+1. Reconcile deployed Compose state with `docker-compose.yaml`. The assistant
+   service is defined in source control; verify that the deployed block,
+   image digest, environment, and volume match the reviewed source.
 2. Obtain the authoritative Solfeo production Compose files from
    `/home/deploy/solfeo-production/releases/...` or its source repository.
 3. Freeze the exact source-container list and database list.
@@ -285,12 +285,11 @@ The migration is accepted when:
 
 The design is approved, but implementation must first obtain:
 
-1. Authoritative source for the deployed assistant Compose service.
-2. Authoritative Solfeo production Compose source or confirmed edit access.
-3. A reusable local/CI path for building and publishing the pinned target
+1. Authoritative Solfeo production Compose source or confirmed edit access.
+2. A reusable local/CI path for building and publishing the pinned target
    PostgreSQL image.
-4. Read-only role and ACL inventories for collision validation.
-5. A test account for each critical application, or agreed representative
+3. Read-only role and ACL inventories for collision validation.
+4. A test account for each critical application, or agreed representative
    smoke-test endpoints.
-6. A maintenance owner and notification channel when the final window is
+5. A maintenance owner and notification channel when the final window is
    scheduled.

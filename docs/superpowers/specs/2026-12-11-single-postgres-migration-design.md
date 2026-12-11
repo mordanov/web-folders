@@ -54,7 +54,7 @@ Create one fresh PostgreSQL 18.7 cluster with:
 - A health check against the maintenance database.
 - Explicit resource limits and restart policy.
 - Startup configuration for the expected connection count.
-- Encrypted, access-controlled logical dumps in the existing S3-compatible
+- TLS-protected, access-controlled logical dumps in the existing S3-compatible
   backup destination.
 
 Build a pinned, reproducible image for the target. It must provide compatible
@@ -201,7 +201,7 @@ The rehearsal is complete only when it has passed twice without manual repair.
    scheduler, worker, bot, importer, migration, and background-job containers.
 5. Verify every source has no non-management application connections.
 6. Take final logical dumps and global-role backups from all four sources.
-7. Upload and verify encrypted dump artifacts in S3.
+7. Upload over TLS and verify dump artifacts in S3.
 8. Restore roles and all 24 databases into the prepared PG18.7 target.
 9. Apply/verify database owners, grants, extensions, and sequence state.
 10. Run `ANALYZE` and all automated integrity checks.
@@ -276,7 +276,9 @@ The migration is accepted when:
 - Never commit database passwords, S3 credentials, dump files, or sanitized
   environment exports.
 - Do not print connection strings or role password hashes to migration logs.
-- Restrict dump file permissions and encrypt storage in transit and at rest.
+- Restrict dump permissions and require TLS in transit. Confirm provider-side
+  at-rest encryption before the final cutover; otherwise add client-side
+  encryption before any production dump is uploaded.
 - Do not delete a source volume as part of a cutover command.
 - Every production mutation uses an explicit service/database list.
 - Stop on the first failed preflight, restore, integrity, or smoke-test gate.

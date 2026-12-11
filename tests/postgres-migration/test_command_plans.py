@@ -87,6 +87,8 @@ def test_s3_upload_streams_without_docker_cp():
     assert 'docker cp "$local_path"' not in common
     assert "upload_fileobj" in uploader
     assert "stdin.buffer" in uploader
+    assert 'signature_version="s3v4"' in uploader
+    assert "ServerSideEncryption" not in uploader
 
 
 def test_restore_plan_covers_exact_target_database_set_and_extensions():

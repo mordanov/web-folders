@@ -23,6 +23,7 @@ def main() -> int:
         aws_access_key_id=os.environ["BACKUP_S3_ACCESS_KEY"],
         aws_secret_access_key=os.environ["BACKUP_S3_SECRET_KEY"],
         config=Config(
+            signature_version="s3v4",
             s3={
                 "addressing_style": (
                     "path" if force_path_style else "virtual"
@@ -34,7 +35,7 @@ def main() -> int:
         sys.stdin.buffer,
         bucket,
         key,
-        ExtraArgs={"ServerSideEncryption": "AES256"},
+        ExtraArgs={"ContentType": "application/octet-stream"},
     )
     actual_size = client.head_object(Bucket=bucket, Key=key)["ContentLength"]
     if actual_size != expected_size:

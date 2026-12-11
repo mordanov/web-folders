@@ -85,8 +85,9 @@ def test_s3_upload_streams_without_docker_cp():
     uploader = (ROOT / "postgres-migration" / "upload-s3.py").read_text()
 
     assert 'docker cp "$local_path"' not in common
-    assert "upload_fileobj" in uploader
-    assert "stdin.buffer" in uploader
+    assert 'cat "$local_path"' in common
+    assert "upload_file(" in uploader
+    assert "upload_fileobj" not in uploader
     assert 'signature_version="s3v4"' in uploader
     assert "ServerSideEncryption" not in uploader
 

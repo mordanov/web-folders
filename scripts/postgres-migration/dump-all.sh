@@ -16,8 +16,8 @@ if [ "${PLAN_ONLY:-0}" = 1 ]; then
     printf 'PLAN role export source=%s container=%s artifact=%s\n' \
       "$source_id" "$container" "$role_artifact"
     printf 'PLAN role checksum artifact=%s\n' "$role_artifact"
-    printf 'PLAN role upload artifact=%s --sse AES256\n' "$role_artifact"
-    printf 'PLAN role upload artifact=%s.sha256 --sse AES256\n' "$role_artifact"
+    printf 'PLAN role upload artifact=%s command=s3api put-object --server-side-encryption AES256\n' "$role_artifact"
+    printf 'PLAN role upload artifact=%s.sha256 command=s3api put-object --server-side-encryption AES256\n' "$role_artifact"
   done < <(manifest_sources)
 
   while IFS=$'\t' read -r \
@@ -33,8 +33,8 @@ if [ "${PLAN_ONLY:-0}" = 1 ]; then
     printf 'PLAN dump database=%s container=%s action=%s artifact=%s\n' \
       "$source_database" "$container" "$action" "$artifact"
     printf 'PLAN checksum artifact=%s\n' "$artifact"
-    printf 'PLAN database upload artifact=%s --sse AES256\n' "$artifact"
-    printf 'PLAN checksum upload artifact=%s.sha256 --sse AES256\n' "$artifact"
+    printf 'PLAN database upload artifact=%s command=s3api put-object --server-side-encryption AES256\n' "$artifact"
+    printf 'PLAN checksum upload artifact=%s.sha256 command=s3api put-object --server-side-encryption AES256\n' "$artifact"
   done < <(manifest_databases)
   exit 0
 fi

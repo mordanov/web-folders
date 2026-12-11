@@ -8,10 +8,11 @@ from botocore.config import Config
 
 def main() -> int:
     if len(sys.argv) != 3:
-        print("usage: upload-s3.py <path> <object-key>", file=sys.stderr)
+        print("usage: upload-s3.py <object-key> <expected-size>", file=sys.stderr)
         return 2
 
-    path, key = sys.argv[1:]
+    key, expected_size = sys.argv[1:]
+    expected_size = int(expected_size)
     bucket = os.environ["BACKUP_S3_BUCKET"]
     endpoint = os.environ.get("BACKUP_S3_ENDPOINT_URL") or None
     force_path_style = os.environ.get("BACKUP_S3_FORCE_PATH_STYLE", "1") == "1"
@@ -29,13 +30,12 @@ def main() -> int:
             }
         ),
     )
-    client.upload_file(
-        path,
+    client.upload_fileobj(
+        sys.stdin.buffer,
         bucket,
         key,
         ExtraArgs={"ServerSideEncryption": "AES256"},
     )
-    expected_size = os.path.getsize(path)
     actual_size = client.head_object(Bucket=bucket, Key=key)["ContentLength"]
     if actual_size != expected_size:
         raise RuntimeError(

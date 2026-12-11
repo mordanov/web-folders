@@ -226,11 +226,15 @@ stage "Checkout rehearsal-only branch"
 say "This checkout contains Tasks 1-7 only. The final one-instance topology is excluded."
 step "Change to $WEB_FOLDERS_DIR."
 cd "$WEB_FOLDERS_DIR"
-if [[ -n "$(git status --porcelain)" ]]; then
-  warn "The VPS checkout has local tracked or untracked files."
-  git status --short
+if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+  warn "The VPS checkout has local tracked changes."
+  git status --short --untracked-files=no
   say "Nothing will be reset. Resolve these changes before continuing."
   return 1
+fi
+if [[ -n "$(git status --porcelain --untracked-files=normal)" ]]; then
+  warn "Untracked VPS files are present and will be preserved:"
+  git status --short
 fi
 step "Fetch the rehearsal branch without touching running containers."
 git fetch origin --prune

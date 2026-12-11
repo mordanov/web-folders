@@ -1,6 +1,11 @@
 # Application Onboarding to web-folders
 
-You are integrating a new application into the shared `web-folders` infrastructure on the VPS. This infrastructure runs a single Docker Compose stack with a shared nginx reverse proxy, a shared PostgreSQL instance (`recipes-db`), and a shared certbot for TLS certificates.
+You are integrating a new application into the shared `web-folders` infrastructure on the VPS. This infrastructure runs a single Docker Compose stack with a shared nginx reverse proxy, one PostgreSQL 18.7 instance (`recipes-db`), and a shared certbot for TLS certificates.
+
+The shared PostgreSQL image includes PostGIS and pgvector. Keep application
+databases and roles separate and continue to connect to `recipes-db`; Docker
+aliases also preserve the assistant, reminders, and Solfeo hostnames during the
+cross-stack consolidation.
 
 Follow every step below in order. Do not skip any step, even if it seems optional for the specific app.
 
@@ -165,7 +170,7 @@ Make four separate changes.
 
 ### 3a. Add Postgres env vars to `recipes-db` (if the app needs a DB)
 
-Append to the `recipes-db` service `environment:` block, immediately before the `volumes:` key:
+Append to the `recipes-db` service `environment:` block, immediately before the `volumes:` key. Do not add another PostgreSQL server service:
 
 ```yaml
       <APP_PREFIX>_POSTGRES_DB: ${<APP_PREFIX>_POSTGRES_DB:-<db_name>}

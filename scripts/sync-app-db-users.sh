@@ -1,6 +1,6 @@
 #!/bin/sh
 # scripts/sync-app-db-users.sh — runs inside the db-password-sync container
-# (postgres:16-alpine) at every `compose up` to ensure each per-site role and
+# (postgres:18-alpine) at every `compose up` to ensure each per-site role and
 # database exists with the password from the current environment.
 #
 # Site list is read from /etc/web-folders/sites.yaml (bind-mounted by compose).

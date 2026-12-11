@@ -1,6 +1,9 @@
 services:
   recipes-db:
-    image: postgis/postgis:16-3.4
+    build:
+      context: ./postgres-shared
+    image: web-folders-postgres:${SHARED_POSTGRES_IMAGE_TAG:-18.7}
+    platform: linux/amd64
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${RECIPES_POSTGRES_DB:-recipes}
@@ -46,8 +49,17 @@ services:
       MATH_RACERS_POSTGRES_USER: ${MATH_RACERS_POSTGRES_USER:-mathracers_user}
       MATH_RACERS_POSTGRES_PASSWORD: ${MATH_RACERS_POSTGRES_PASSWORD:-change-me-math-racers-db}
     volumes:
-      - recipes_postgres_data:/var/lib/postgresql/data
+      - shared_postgres_data:/var/lib/postgresql/data
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    networks:
+      default:
+        aliases:
+          - assistant-db
+          - recipes-db
+          - reminders2-db
+      solfeo_database:
+        aliases:
+          - postgres
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${RECIPES_POSTGRES_USER:-recipes_user} -d ${RECIPES_POSTGRES_DB:-recipes}"]
       interval: 5s
@@ -55,7 +67,7 @@ services:
       retries: 5
 
   db-password-sync:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     restart: "no"
     environment:
       RECIPES_POSTGRES_DB: ${RECIPES_POSTGRES_DB:-recipes}
@@ -713,25 +725,6 @@ services:
       db-password-sync:
         condition: service_completed_successfully
 
-  reminders2-db:
-    image: postgres:18-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${REMINDERS2_POSTGRES_DB:-reminders2}
-      POSTGRES_USER: ${REMINDERS2_POSTGRES_USER:-reminders2_user}
-      POSTGRES_PASSWORD: ${REMINDERS2_POSTGRES_PASSWORD:?REMINDERS2_POSTGRES_PASSWORD is required}
-    volumes:
-      - reminders2_postgres_data:/var/lib/postgresql
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}",
-        ]
-      interval: 5s
-      timeout: 5s
-      retries: 12
-
   reminders2-backend:
     image: ghcr.io/mordanov/reminders2-backend:latest
     restart: unless-stopped
@@ -748,7 +741,7 @@ services:
     expose:
       - "8000"
     depends_on:
-      reminders2-db:
+      recipes-db:
         condition: service_healthy
 
   reminders2-frontend:
@@ -978,23 +971,6 @@ services:
       DISK_ALERT_HOST_LABEL: ${DISK_ALERT_HOST_LABEL:-miveralta VPS}
     entrypoint: ["/bin/sh", "/docker-maintenance.sh"]
 
-  # ── Miveralta Assistant (isolated pgvector DB; see family-assistant/deploy/README.md) ──
-  assistant-db:
-    image: pgvector/pgvector:pg16
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: assistant
-      POSTGRES_USER: assistant
-      POSTGRES_PASSWORD: ${ASSISTANT_POSTGRES_PASSWORD:?set ASSISTANT_POSTGRES_PASSWORD}
-    volumes:
-      - assistant-db-data:/var/lib/postgresql/data
-    mem_limit: 384m
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U assistant -d assistant"]
-      interval: 10s
-      timeout: 3s
-      retries: 10
-
   assistant-migrate:
     image: ${ASSISTANT_IMAGE:?set ASSISTANT_IMAGE to an immutable digest}
     command: ["alembic", "upgrade", "head"]
@@ -1011,7 +987,7 @@ services:
       MIVERALTA_ADMIN_BOOTSTRAP_PASSWORD: ${ASSISTANT_ADMIN_BOOTSTRAP_PASSWORD:-}
       MIVERALTA_ATTACHMENT_DIR: /app/data/attachments
     depends_on:
-      assistant-db:
+      recipes-db:
         condition: service_healthy
 
   assistant-api:
@@ -1063,7 +1039,7 @@ services:
     healthcheck: *assistant-job-health
 
 volumes:
-  recipes_postgres_data:
+  shared_postgres_data:
   solfeo_telegram_prototype_data:
   recipes_uploads_data:
   recipes_documents_data:
@@ -1083,11 +1059,12 @@ volumes:
   doc_forge_uploads:
   doc_forge_cache:
   doc_forge_output:
-  reminders2_postgres_data:
-  assistant-db-data:
   assistant-attachments:
 
 networks:
+  solfeo_database:
+    external: true
+    name: ${SOLFEO_DATABASE_NETWORK:-solfeo-production_database}
   solfeo_proxy:
     external: true
     name: ${PRODUCTION_PROXY_NETWORK:-solfeo-proxy}

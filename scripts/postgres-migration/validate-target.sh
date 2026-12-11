@@ -69,7 +69,7 @@ server_version="$(
       -d postgres \
       -c "SHOW server_version"
 )"
-if [ "$server_version" != 18.7 ]; then
+if [[ "$server_version" != 18.7* ]]; then
   echo "expected PostgreSQL 18.7, found $server_version" >&2
   exit 1
 fi

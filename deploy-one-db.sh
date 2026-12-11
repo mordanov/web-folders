@@ -85,6 +85,38 @@ ensure_app_dbs() {
   done < <(sites_with_db)
 }
 
+verify_shared_cluster() {
+  local version database_count
+  version=$(
+    compose exec -T recipes-db \
+      psql -v ON_ERROR_STOP=1 -At \
+        -U "$RECIPES_USER" \
+        -d "$RECIPES_DB" \
+        -c "SHOW server_version"
+  )
+  database_count=$(
+    compose exec -T recipes-db \
+      psql -v ON_ERROR_STOP=1 -At \
+        -U "$RECIPES_USER" \
+        -d "$RECIPES_DB" \
+        -c "
+SELECT count(*)
+FROM pg_database
+WHERE datallowconn
+  AND NOT datistemplate
+  AND datname <> 'postgres';
+"
+  )
+  if [[ "$version" != 18.7* ]]; then
+    echo "Expected PostgreSQL 18.7, found $version" >&2
+    return 1
+  fi
+  if [ "$database_count" != "24" ]; then
+    echo "Expected 24 application databases, found $database_count" >&2
+    return 1
+  fi
+}
+
 # Generic: name, host_header, path
 wait_for_health() {
   local name="$1" host_header="$2" path="$3"
@@ -113,6 +145,7 @@ main() {
   compose up -d recipes-db
   wait_for_pg
   ensure_app_dbs
+  verify_shared_cluster
 
   # Build list of services to (build|up). Append the always-on infra services.
   local app_services=()

@@ -1,0 +1,99 @@
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+COMPOSE_FILE = ROOT / "docker-compose.yaml"
+
+
+def render_compose() -> dict:
+    environment = os.environ.copy()
+    for name in re.findall(
+        r"\$\{([A-Z0-9_]+):\?", COMPOSE_FILE.read_text()
+    ):
+        environment.setdefault(name, "test-only")
+    environment.setdefault(
+        "ASSISTANT_IMAGE",
+        "ghcr.io/mordanov/miveralta-assistant-backend:placeholder",
+    )
+    result = subprocess.run(
+        [
+            "docker-compose",
+            "--env-file",
+            str(ROOT / ".env.restored"),
+            "-f",
+            str(COMPOSE_FILE),
+            "config",
+            "--format",
+            "json",
+        ],
+        cwd=ROOT,
+        env=environment,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return json.loads(result.stdout)
+
+
+def test_compose_exposes_exactly_one_postgresql_server():
+    config = render_compose()
+    services = config["services"]
+
+    assert "recipes-db" in services
+    assert "assistant-db" not in services
+    assert "reminders2-db" not in services
+    assert services["recipes-db"]["image"].startswith("web-folders-postgres:")
+
+
+def test_shared_service_preserves_all_existing_database_hostnames():
+    config = render_compose()
+    recipes_db = config["services"]["recipes-db"]
+    networks = recipes_db["networks"]
+
+    assert networks["default"]["aliases"] == [
+        "assistant-db",
+        "recipes-db",
+        "reminders2-db",
+    ] or set(networks["default"]["aliases"]) == {
+        "assistant-db",
+        "recipes-db",
+        "reminders2-db",
+    }
+    assert networks["solfeo_database"]["aliases"] == ["postgres"]
+    assert recipes_db.get("ports") is None
+
+
+def test_application_dependencies_and_storage_use_only_shared_database():
+    config = render_compose()
+    services = config["services"]
+
+    for service in (
+        "assistant-migrate",
+        "reminders2-backend",
+        "db-password-sync",
+    ):
+        assert "recipes-db" in services[service]["depends_on"]
+
+    volumes = config["volumes"]
+    assert "shared_postgres_data" in volumes
+    assert "recipes_postgres_data" not in volumes
+    assert "assistant-db-data" not in volumes
+    assert "reminders2_postgres_data" not in volumes
+
+    mounts = services["recipes-db"]["volumes"]
+    assert any(
+        mount["source"] == "shared_postgres_data"
+        and mount["target"] == "/var/lib/postgresql/data"
+        for mount in mounts
+    )
+
+
+def test_solfeo_database_network_is_external_and_configurable():
+    network = render_compose()["networks"]["solfeo_database"]
+
+    assert network["external"] is True
+    assert network["name"].endswith("database")

@@ -186,24 +186,13 @@ upload_artifact() {
   local local_path="$1"
   local timestamp="$2"
   local artifact="$3"
-  local object_key container_path container_script_path
+  local object_key expected_size uploader_code
   local upload_container="${MIGRATION_S3_CONTAINER:-web-folders-admin-routine-backend-1}"
 
   object_key="$(s3_object_key "$timestamp" "$artifact")"
-  container_path="/tmp/web-folders-postgres-migration/$timestamp/$artifact"
-  container_script_path="/tmp/web-folders-postgres-migration/upload-s3.py"
-  docker exec "$upload_container" mkdir -p \
-    "/tmp/web-folders-postgres-migration/$timestamp"
-  docker cp "$local_path" "$upload_container:$container_path"
-  docker cp \
-    "$MIGRATION_DIR/upload-s3.py" \
-    "$upload_container:$container_script_path"
-  if ! docker exec "$upload_container" \
-    python "$container_script_path" "$container_path" "$object_key"
-  then
-    docker exec "$upload_container" rm -f "$container_path" >/dev/null 2>&1 || true
-    return 1
-  fi
-  docker exec "$upload_container" rm -f "$container_path"
-  docker exec "$upload_container" rm -f "$container_script_path"
+  expected_size="$(wc -c < "$local_path" | tr -d ' ')"
+  uploader_code="$(cat "$MIGRATION_DIR/upload-s3.py")"
+  cat "$local_path" \
+    | docker exec -i "$upload_container" \
+      python -c "$uploader_code" "$object_key" "$expected_size"
 }

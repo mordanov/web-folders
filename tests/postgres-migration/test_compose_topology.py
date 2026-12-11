@@ -22,8 +22,6 @@ def render_compose() -> dict:
     result = subprocess.run(
         [
             "docker-compose",
-            "--env-file",
-            str(ROOT / ".env.restored"),
             "-f",
             str(COMPOSE_FILE),
             "config",

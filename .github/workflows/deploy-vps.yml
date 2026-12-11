@@ -21,6 +21,80 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Run PostgreSQL migration tests
+        run: |
+          python3 -m pip install pytest
+          python3 -m pytest tests/postgres-migration -q
+
+      - name: Build and smoke-test shared PostgreSQL image
+        run: |
+          docker build --platform linux/amd64 \
+            -t web-folders-postgres:18.7 postgres-shared
+          container=postgres-shared-ci
+          docker run --rm -d --platform linux/amd64 \
+            --name "$container" \
+            -e POSTGRES_USER=postgres \
+            -e POSTGRES_PASSWORD=test-only \
+            -e POSTGRES_DB=postgres \
+            web-folders-postgres:18.7
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          for _ in $(seq 1 60); do
+            docker exec "$container" pg_isready -U postgres -d postgres \
+              >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec "$container" psql -v ON_ERROR_STOP=1 \
+            -U postgres -d postgres \
+            -c "CREATE EXTENSION postgis;" \
+            -c "CREATE EXTENSION vector;" \
+            -c "CREATE EXTENSION pgcrypto;" \
+            -c 'CREATE EXTENSION "uuid-ossp";'
+          version=$(
+            docker exec "$container" psql -At \
+              -U postgres -d postgres -c "SELECT version();"
+          )
+          case "$version" in
+            "PostgreSQL 18.7"*) ;;
+            *) echo "Unexpected version: $version"; exit 1 ;;
+          esac
+
+      - name: Validate migration Compose profile
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          environment = os.environ.copy()
+          required = re.findall(
+              r"\$\{([A-Z0-9_]+):\?",
+              Path("docker-compose.yaml").read_text(),
+          )
+          for name in required:
+              environment.setdefault(name, "test-only")
+          environment.setdefault(
+              "ASSISTANT_IMAGE",
+              "ghcr.io/mordanov/miveralta-assistant-backend:placeholder",
+          )
+          subprocess.run(
+              [
+                  "docker",
+                  "compose",
+                  "-f",
+                  "docker-compose.yaml",
+                  "-f",
+                  "compose.postgres-migration.yaml",
+                  "--profile",
+                  "migration",
+                  "config",
+                  "--quiet",
+              ],
+              env=environment,
+              check=True,
+          )
+          PY
+
       - name: Validate docker-compose
         run: |
           ARCHIVE_S3_ENDPOINT_URL="${ARCHIVE_S3_ENDPOINT_URL:-https://example.invalid}" \

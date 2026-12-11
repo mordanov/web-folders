@@ -8,6 +8,8 @@ INVENTORY = ROOT / "scripts" / "postgres-migration" / "inventory.sh"
 DUMP_ALL = ROOT / "scripts" / "postgres-migration" / "dump-all.sh"
 RESTORE_ALL = ROOT / "scripts" / "postgres-migration" / "restore-all.sh"
 VALIDATE_TARGET = ROOT / "scripts" / "postgres-migration" / "validate-target.sh"
+CUTOVER = ROOT / "scripts" / "postgres-migration" / "cutover.sh"
+ROLLBACK = ROOT / "scripts" / "postgres-migration" / "rollback.sh"
 
 
 def run_plan_only(script: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -100,3 +102,74 @@ def test_target_validation_plan_checks_every_database_and_special_extensions():
     assert "PLAN postgis smoke database=ideal_city" in result.stdout
     assert "PLAN vector smoke database=assistant" in result.stdout
     assert "PLAN target database count=24" in result.stdout
+
+
+def test_cutover_plan_orders_every_guarded_transition():
+    result = run_plan_only(CUTOVER, "cutover-test")
+
+    assert result.returncode == 0, result.stderr
+    expected_steps = [
+        "stop-web-folders-clients",
+        "stop-solfeo-clients",
+        "verify-zero-source-writes",
+        "capture-final-backups",
+        "restore-and-validate-target",
+        "stop-source-databases",
+        "preserve-recipes-container",
+        "expose-shared-service",
+        "start-web-folders-clients",
+        "start-solfeo-clients",
+        "validate-production-target",
+        "await-acceptance",
+    ]
+    positions = [
+        result.stdout.index(f"PLAN cutover step={step}") for step in expected_steps
+    ]
+    assert positions == sorted(positions)
+    assert "PLAN volume deletion forbidden" in result.stdout
+    assert "PGPASSWORD" not in result.stdout
+    assert "BACKUP_S3_SECRET_KEY=" not in result.stdout
+
+
+def test_rollback_plan_restores_original_container_names_before_clients():
+    result = run_plan_only(ROLLBACK, "cutover-test")
+
+    assert result.returncode == 0, result.stderr
+    expected_steps = [
+        "stop-web-folders-clients",
+        "stop-solfeo-clients",
+        "stop-shared-target",
+        "remove-shared-target-container",
+        "restore-old-container-names",
+        "start-source-databases",
+        "start-web-folders-clients",
+        "start-solfeo-clients",
+        "validate-source-health",
+    ]
+    positions = [
+        result.stdout.index(f"PLAN rollback step={step}") for step in expected_steps
+    ]
+    assert positions == sorted(positions)
+    assert "web-folders-recipes-db-rollback" in result.stdout
+    assert "volume" not in result.stdout.lower() or "volume deletion forbidden" in result.stdout
+
+
+def test_real_cutover_requires_explicit_confirmations_before_docker():
+    result = subprocess.run(
+        [str(CUTOVER), "unconfirmed"],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode != 0
+    assert "confirmation required for stop-web-folders-clients" in result.stderr
+    assert "docker stop" not in result.stdout
+
+
+def test_cutover_scripts_contain_no_volume_deletion_command():
+    scripts = (CUTOVER.read_text(), ROLLBACK.read_text())
+
+    assert all("docker volume rm" not in script for script in scripts)
+    assert all(" volume rm " not in script for script in scripts)

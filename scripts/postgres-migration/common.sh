@@ -129,7 +129,7 @@ prepare_pgpass() {
 }
 
 prepare_target_pgpass() {
-  local connection_host="postgres-next"
+  local connection_host="${3:-${TARGET_HOST:-${TARGET_SERVICE:-postgres-next}}}"
   local target_container="$1"
   local admin_role="$2"
   local password
@@ -160,13 +160,14 @@ ensure_utility() {
 
 ensure_target() {
   local target_container
-  target_container="$(compose ps -q postgres-next)"
+  local target_service="${TARGET_SERVICE:-postgres-next}"
+  target_container="$(compose ps -q "$target_service")"
   if [ -z "$target_container" ]; then
-    echo "postgres-next is not running" >&2
+    echo "$target_service is not running" >&2
     exit 1
   fi
   if [ "$(docker inspect -f '{{.State.Health.Status}}' "$target_container")" != healthy ]; then
-    echo "postgres-next is not healthy" >&2
+    echo "$target_service is not healthy" >&2
     exit 1
   fi
   printf '%s\n' "$target_container"

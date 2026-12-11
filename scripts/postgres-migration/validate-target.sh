@@ -7,6 +7,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SCRIPT_DIR/common.sh"
 
 timestamp="${1:-}"
+target_service="${TARGET_SERVICE:-postgres-next}"
+target_host="${TARGET_HOST:-$target_service}"
 if [ -z "$timestamp" ]; then
   echo "usage: $0 <timestamp>" >&2
   exit 1
@@ -62,7 +64,7 @@ server_version="$(
     -e PGPASSFILE=/migration/.pgpass \
     migration-utility \
     psql -X -v ON_ERROR_STOP=1 -At \
-      -h postgres-next \
+      -h "$target_host" \
       -U "$target_admin_role" \
       -d postgres \
       -c "SHOW server_version"
@@ -77,7 +79,7 @@ database_count="$(
     -e PGPASSFILE=/migration/.pgpass \
     migration-utility \
     psql -X -v ON_ERROR_STOP=1 -At \
-      -h postgres-next \
+      -h "$target_host" \
       -U "$target_admin_role" \
       -d postgres \
       -c "
@@ -98,7 +100,7 @@ superusers="$(
     -e PGPASSFILE=/migration/.pgpass \
     migration-utility \
     psql -X -v ON_ERROR_STOP=1 -At \
-      -h postgres-next \
+      -h "$target_host" \
       -U "$target_admin_role" \
       -d postgres \
       -c "SELECT rolname FROM pg_roles WHERE rolsuper ORDER BY rolname"
@@ -120,7 +122,7 @@ do
     -e PGPASSFILE=/migration/.pgpass \
     migration-utility \
     psql -X -v ON_ERROR_STOP=1 -At \
-      -h postgres-next \
+      -h "$target_host" \
       -U "$target_admin_role" \
       -d "$target_database" \
       -c "
@@ -164,7 +166,7 @@ compose exec -T \
   -e PGPASSFILE=/migration/.pgpass \
   migration-utility \
   psql -X -v ON_ERROR_STOP=1 \
-    -h postgres-next \
+    -h "$target_host" \
     -U "$target_admin_role" \
     -d ideal_city \
     -c "SELECT ST_AsText(ST_SetSRID(ST_MakePoint(1, 2), 4326));" \
@@ -173,7 +175,7 @@ compose exec -T \
   -e PGPASSFILE=/migration/.pgpass \
   migration-utility \
   psql -X -v ON_ERROR_STOP=1 \
-    -h postgres-next \
+    -h "$target_host" \
     -U "$target_admin_role" \
     -d assistant \
     -c "SELECT '[1,2,3]'::vector <-> '[1,2,4]'::vector;" \

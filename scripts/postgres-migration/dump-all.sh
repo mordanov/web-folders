@@ -11,16 +11,18 @@ validate_timestamp "$timestamp"
 validate_manifest
 
 if [ "${PLAN_ONLY:-0}" = 1 ]; then
-  while IFS=$'\t' read -r source_id container admin_role admin_database; do
+  while IFS=$'\t' read -r -u 3 \
+    source_id container admin_role admin_database
+  do
     role_artifact="role-state-$source_id.jsonl"
     printf 'PLAN role export source=%s container=%s artifact=%s\n' \
       "$source_id" "$container" "$role_artifact"
     printf 'PLAN role checksum artifact=%s\n' "$role_artifact"
     printf 'PLAN role upload artifact=%s command=boto3 upload_file\n' "$role_artifact"
     printf 'PLAN role upload artifact=%s.sha256 command=boto3 upload_file\n' "$role_artifact"
-  done < <(manifest_sources)
+  done 3< <(manifest_sources)
 
-  while IFS=$'\t' read -r \
+  while IFS=$'\t' read -r -u 3 \
     source_id container admin_role admin_database source_database \
     target_database owner action extensions
   do
@@ -35,7 +37,7 @@ if [ "${PLAN_ONLY:-0}" = 1 ]; then
     printf 'PLAN checksum artifact=%s\n' "$artifact"
     printf 'PLAN database upload artifact=%s command=boto3 upload_file\n' "$artifact"
     printf 'PLAN checksum upload artifact=%s.sha256 command=boto3 upload_file\n' "$artifact"
-  done < <(manifest_databases)
+  done 3< <(manifest_databases)
   exit 0
 fi
 
@@ -65,7 +67,7 @@ chmod 700 "$dump_dir"
 umask 077
 
 last_container=""
-while IFS=$'\t' read -r \
+while IFS=$'\t' read -r -u 3 \
   source_id container admin_role admin_database source_database \
   target_database owner action extensions
 do
@@ -125,6 +127,6 @@ do
     "$dump_dir/$artifact.sha256" \
     "$timestamp" \
     "$artifact.sha256"
-done < <(manifest_databases)
+done 3< <(manifest_databases)
 
 echo "database and role dumps written to $dump_dir and verified in S3"

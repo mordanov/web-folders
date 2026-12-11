@@ -11,7 +11,7 @@ services:
       POSTGRES_USER: ${RECIPES_POSTGRES_USER:-recipes_user}
       POSTGRES_PASSWORD: ${RECIPES_POSTGRES_PASSWORD:?set RECIPES_POSTGRES_PASSWORD}
     volumes:
-      - shared_postgres_data:/var/lib/postgresql/data
+      - shared_postgres_data:/var/lib/postgresql
       - ./postgres-migration:/migration-tools:ro
       - postgres_migration_dumps:/migration
     networks:

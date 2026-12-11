@@ -1,0 +1,54 @@
+services:
+  postgres-next:
+    profiles: [migration]
+    build:
+      context: ./postgres-shared
+    image: web-folders-postgres:${SHARED_POSTGRES_IMAGE_TAG:-18.7}
+    platform: linux/amd64
+    restart: "no"
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${RECIPES_POSTGRES_USER:-recipes_user}
+      POSTGRES_PASSWORD: ${RECIPES_POSTGRES_PASSWORD:?set RECIPES_POSTGRES_PASSWORD}
+    volumes:
+      - shared_postgres_data:/var/lib/postgresql/data
+      - ./postgres-migration:/migration-tools:ro
+      - postgres_migration_dumps:/migration
+    networks:
+      - default
+      - solfeo_database
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  migration-utility:
+    profiles: [migration]
+    image: web-folders-postgres:${SHARED_POSTGRES_IMAGE_TAG:-18.7}
+    platform: linux/amd64
+    restart: "no"
+    entrypoint: ["/bin/sh"]
+    command:
+      - -ec
+      - |
+        trap exit INT TERM
+        while :; do
+          sleep 3600 &
+          wait $${!}
+        done
+    volumes:
+      - ./postgres-migration:/migration-tools:ro
+      - postgres_migration_dumps:/migration
+    networks:
+      - default
+      - solfeo_database
+
+volumes:
+  shared_postgres_data:
+  postgres_migration_dumps:
+
+networks:
+  solfeo_database:
+    external: true
+    name: ${SOLFEO_DATABASE_NETWORK:-solfeo-production_database}

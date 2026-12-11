@@ -1,0 +1,8 @@
+*.dump
+*.sha256
+role-state-*.jsonl
+globals.sql
+settings.sql
+collisions.json
+dumps/
+reports/

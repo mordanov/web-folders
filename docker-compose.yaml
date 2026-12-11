@@ -935,15 +935,27 @@ services:
       recipes-db:
         condition: service_healthy
 
+  telegram-bot-api:
+    image: aiogram/telegram-bot-api:latest
+    restart: unless-stopped
+    environment:
+      TELEGRAM_API_ID: ${FILE_UPLOADER_BOT_TELEGRAM_API_ID:?FILE_UPLOADER_BOT_TELEGRAM_API_ID is required}
+      TELEGRAM_API_HASH: ${FILE_UPLOADER_BOT_TELEGRAM_API_HASH:?FILE_UPLOADER_BOT_TELEGRAM_API_HASH is required}
+    volumes:
+      - telegram_bot_api_data:/var/lib/telegram-bot-api
+
   file-uploader-bot:
     image: ghcr.io/mordanov/file-uploader-bot:latest
     restart: unless-stopped
+    depends_on:
+      - telegram-bot-api
     environment:
       BOT_TOKEN: ${FILE_UPLOADER_BOT_BOT_TOKEN:?FILE_UPLOADER_BOT_BOT_TOKEN is required}
       ARCHIVE_URL: ${FILE_UPLOADER_BOT_ARCHIVE_URL:-http://archive-backend:8000/api/v1/uploads/sortout}
       ARCHIVE_FOLDER_ID: ${FILE_UPLOADER_BOT_ARCHIVE_FOLDER_ID:?FILE_UPLOADER_BOT_ARCHIVE_FOLDER_ID is required}
       ARCHIVE_API_KEY: ${ARCHIVE_SORTOUT_API_KEY:-}
       OPENAI_API_KEY: ${FILE_UPLOADER_BOT_OPENAI_API_KEY:-}
+      TG_LOCAL_SERVER: http://telegram-bot-api:8081
 
   verdecora-bot:
     image: ghcr.io/mordanov/verdecora-bot:latest
@@ -991,6 +1003,7 @@ volumes:
   label_system_icons_generated:
   certbot_certs:
   certbot_www:
+  telegram_bot_api_data:
   verdecora_bot_data:
   doc_forge_uploads:
   doc_forge_cache:

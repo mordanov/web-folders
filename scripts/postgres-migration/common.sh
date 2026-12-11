@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+MIGRATION_DIR="$ROOT_DIR/postgres-migration"
+MANIFEST_PATH="$MIGRATION_DIR/manifest.json"
+VALIDATOR_PATH="$MIGRATION_DIR/validate_manifest.py"
+BASE_COMPOSE_FILE="$ROOT_DIR/docker-compose.yaml"
+MIGRATION_COMPOSE_FILE="$ROOT_DIR/compose.postgres-migration.yaml"
+LOCK_DIR="/tmp/web-folders-postgres-migration.lock"
+
+cd "$ROOT_DIR"
+
+if docker compose version >/dev/null 2>&1; then
+  COMPOSE=(docker compose)
+elif command -v docker-compose >/dev/null 2>&1; then
+  COMPOSE=(docker-compose)
+else
+  echo "docker compose or docker-compose is required" >&2
+  exit 1
+fi
+
+compose() {
+  "${COMPOSE[@]}" \
+    -f "$BASE_COMPOSE_FILE" \
+    -f "$MIGRATION_COMPOSE_FILE" \
+    --profile migration \
+    "$@"
+}
+
+validate_timestamp() {
+  local timestamp="$1"
+  if [[ ! "$timestamp" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+    echo "invalid timestamp token: $timestamp" >&2
+    exit 1
+  fi
+}
+
+require_value() {
+  local name="$1"
+  if [ -z "${!name:-}" ]; then
+    echo "$name is required" >&2
+    exit 1
+  fi
+}
+
+acquire_lock() {
+  if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+    echo "migration operation already running ($LOCK_DIR)" >&2
+    exit 1
+  fi
+  trap 'rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
+}
+
+validate_manifest() {
+  python3 "$VALIDATOR_PATH" "$MANIFEST_PATH" >/dev/null
+}
+
+manifest_sources() {
+  python3 - "$MANIFEST_PATH" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as handle:
+    manifest = json.load(handle)
+for source in manifest["sources"]:
+    print(
+        "\t".join(
+            [
+                source["id"],
+                source["container"],
+                source["admin_role"],
+                source["admin_database"],
+            ]
+        )
+    )
+PY
+}
+
+manifest_databases() {
+  python3 - "$MANIFEST_PATH" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as handle:
+    manifest = json.load(handle)
+for source in manifest["sources"]:
+    for database in source["databases"]:
+        print(
+            "\t".join(
+                [
+                    source["id"],
+                    source["container"],
+                    source["admin_role"],
+                    source["admin_database"],
+                    database["source_database"],
+                    database["target_database"],
+                    database["owner"],
+                    database["action"],
+                    ",".join(database["extensions"]),
+                ]
+            )
+        )
+PY
+}
+
+prepare_pgpass() {
+  local container="$1"
+  local admin_role="$2"
+  local password
+
+  password="$(docker exec "$container" printenv POSTGRES_PASSWORD)"
+  if [ -z "$password" ]; then
+    echo "POSTGRES_PASSWORD is unavailable in $container" >&2
+    exit 1
+  fi
+  printf '%s:5432:*:%s:%s\n' "$container" "$admin_role" "$password" \
+    | compose exec -T migration-utility \
+      sh -ec 'umask 077; cat > /migration/.pgpass'
+  unset password
+}
+
+ensure_utility() {
+  if ! compose ps --services --filter status=running \
+    | grep -qx migration-utility; then
+    echo "migration-utility is not running; start the migration profile first" >&2
+    exit 1
+  fi
+}
+
+s3_object_key() {
+  local timestamp="$1"
+  local artifact="$2"
+  printf '%spostgres-migration/%s/%s' \
+    "${BACKUP_S3_PREFIX:-admin-routine/backups/}" \
+    "$timestamp" \
+    "$artifact"
+}
+
+aws_command() {
+  AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY" \
+  AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_KEY" \
+  AWS_DEFAULT_REGION="${BACKUP_S3_REGION:-us-east-1}" \
+  aws "$@"
+}
+
+upload_artifact() {
+  local local_path="$1"
+  local timestamp="$2"
+  local artifact="$3"
+  local object_key endpoint_args=()
+
+  object_key="$(s3_object_key "$timestamp" "$artifact")"
+  if [ -n "${BACKUP_S3_ENDPOINT_URL:-}" ]; then
+    endpoint_args=(--endpoint-url "$BACKUP_S3_ENDPOINT_URL")
+  fi
+  aws_command "${endpoint_args[@]}" s3 cp \
+    "$local_path" \
+    "s3://${BACKUP_S3_BUCKET}/${object_key}" \
+    --sse AES256 \
+    >/dev/null
+  aws_command "${endpoint_args[@]}" s3api head-object \
+    --bucket "$BACKUP_S3_BUCKET" \
+    --key "$object_key" \
+    >/dev/null
+}

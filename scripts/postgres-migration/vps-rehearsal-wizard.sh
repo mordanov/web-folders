@@ -268,7 +268,7 @@ set -a
 # shellcheck disable=SC1091
 . ./.env
 set +a
-for command_name in docker aws; do
+for command_name in docker; do
   command -v "$command_name" >/dev/null ||
     { warn "$command_name is required"; return 1; }
 done
@@ -283,14 +283,26 @@ do
   [[ -n "${!variable:-}" ]] ||
     { warn "$variable is empty"; return 1; }
 done
-endpoint_args=()
-[[ -n "${BACKUP_S3_ENDPOINT_URL:-}" ]] &&
-  endpoint_args=(--endpoint-url "$BACKUP_S3_ENDPOINT_URL")
-AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY" \
-AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_KEY" \
-AWS_DEFAULT_REGION="${BACKUP_S3_REGION:-us-east-1}" \
-  aws "${endpoint_args[@]}" s3api head-bucket \
-    --bucket "$BACKUP_S3_BUCKET" >/dev/null
+docker exec -i web-folders-admin-routine-backend-1 python - <<'PY'
+import os
+
+import boto3
+from botocore.config import Config
+
+endpoint = os.environ.get("BACKUP_S3_ENDPOINT_URL") or None
+force_path_style = os.environ.get("BACKUP_S3_FORCE_PATH_STYLE", "1") == "1"
+client = boto3.client(
+    "s3",
+    endpoint_url=endpoint,
+    region_name=os.environ.get("BACKUP_S3_REGION", "us-east-1"),
+    aws_access_key_id=os.environ["BACKUP_S3_ACCESS_KEY"],
+    aws_secret_access_key=os.environ["BACKUP_S3_SECRET_KEY"],
+    config=Config(
+        s3={"addressing_style": "path" if force_path_style else "virtual"}
+    ),
+)
+client.head_bucket(Bucket=os.environ["BACKUP_S3_BUCKET"])
+PY
 available_bytes=$(df -Pk / | awk 'NR == 2 {print $4 * 1024}')
 if (( available_bytes < 10 * 1024 * 1024 * 1024 )); then
   warn "Less than 10 GB is available on the root filesystem."

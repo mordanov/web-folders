@@ -16,8 +16,8 @@ if [ "${PLAN_ONLY:-0}" = 1 ]; then
     printf 'PLAN role export source=%s container=%s artifact=%s\n' \
       "$source_id" "$container" "$role_artifact"
     printf 'PLAN role checksum artifact=%s\n' "$role_artifact"
-    printf 'PLAN role upload artifact=%s command=s3api put-object --server-side-encryption AES256\n' "$role_artifact"
-    printf 'PLAN role upload artifact=%s.sha256 command=s3api put-object --server-side-encryption AES256\n' "$role_artifact"
+    printf 'PLAN role upload artifact=%s command=boto3 upload_file\n' "$role_artifact"
+    printf 'PLAN role upload artifact=%s.sha256 command=boto3 upload_file\n' "$role_artifact"
   done < <(manifest_sources)
 
   while IFS=$'\t' read -r \
@@ -33,8 +33,8 @@ if [ "${PLAN_ONLY:-0}" = 1 ]; then
     printf 'PLAN dump database=%s container=%s action=%s artifact=%s\n' \
       "$source_database" "$container" "$action" "$artifact"
     printf 'PLAN checksum artifact=%s\n' "$artifact"
-    printf 'PLAN database upload artifact=%s command=s3api put-object --server-side-encryption AES256\n' "$artifact"
-    printf 'PLAN checksum upload artifact=%s.sha256 command=s3api put-object --server-side-encryption AES256\n' "$artifact"
+    printf 'PLAN database upload artifact=%s command=boto3 upload_file\n' "$artifact"
+    printf 'PLAN checksum upload artifact=%s.sha256 command=boto3 upload_file\n' "$artifact"
   done < <(manifest_databases)
   exit 0
 fi
@@ -42,12 +42,19 @@ fi
 require_value BACKUP_S3_BUCKET
 require_value BACKUP_S3_ACCESS_KEY
 require_value BACKUP_S3_SECRET_KEY
-for command_name in aws docker sha256sum; do
+for command_name in docker sha256sum; do
   if ! command -v "$command_name" >/dev/null 2>&1; then
     echo "$command_name is required" >&2
     exit 1
   fi
 done
+
+if ! docker exec \
+  "${MIGRATION_S3_CONTAINER:-web-folders-admin-routine-backend-1}" \
+  python -c 'import boto3' >/dev/null 2>&1; then
+  echo "boto3 is unavailable in the admin-routine backup container" >&2
+  exit 1
+fi
 
 acquire_lock
 ensure_utility

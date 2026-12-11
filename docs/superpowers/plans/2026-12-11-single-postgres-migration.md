@@ -410,9 +410,9 @@ cutover; it does not rewrite Solfeo application code.
   ```
 
   Export source role JSONL through the same utility. Generate SHA-256 checksums
-  and upload every artifact with
-  `aws s3 cp --sse AES256`. Require a successful `aws s3api head-object`
-  before deleting the local copy. Keep final-cutover dumps local until
+  and upload every artifact with the admin-routine container's boto3 client
+  using SSE. Require a successful `head_object` with matching byte size before
+  deleting the temporary container copy. Keep final-cutover dumps local until
   validation succeeds.
 
 - [ ] **Step 5: Run dry-run tests and commit**

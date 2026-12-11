@@ -80,6 +80,13 @@ def test_real_dump_mode_fails_before_docker_when_s3_is_not_configured():
     assert "docker compose" not in result.stdout
 
 
+def test_s3_upload_does_not_attach_stdin_to_admin_container():
+    common = (ROOT / "scripts" / "postgres-migration" / "common.sh").read_text()
+
+    assert "docker exec -i" not in common
+    assert (ROOT / "postgres-migration" / "upload-s3.py").exists()
+
+
 def test_restore_plan_covers_exact_target_database_set_and_extensions():
     result = run_plan_only(RESTORE_ALL, "restore-test")
 

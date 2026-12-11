@@ -186,52 +186,24 @@ upload_artifact() {
   local local_path="$1"
   local timestamp="$2"
   local artifact="$3"
-  local object_key container_path
+  local object_key container_path container_script_path
   local upload_container="${MIGRATION_S3_CONTAINER:-web-folders-admin-routine-backend-1}"
 
   object_key="$(s3_object_key "$timestamp" "$artifact")"
   container_path="/tmp/web-folders-postgres-migration/$timestamp/$artifact"
+  container_script_path="/tmp/web-folders-postgres-migration/upload-s3.py"
   docker exec "$upload_container" mkdir -p \
     "/tmp/web-folders-postgres-migration/$timestamp"
   docker cp "$local_path" "$upload_container:$container_path"
-  if ! docker exec -i "$upload_container" python - \
-    "$container_path" "$object_key" <<'PY'
-import os
-import sys
-
-import boto3
-from botocore.config import Config
-
-path, key = sys.argv[1:]
-bucket = os.environ["BACKUP_S3_BUCKET"]
-endpoint = os.environ.get("BACKUP_S3_ENDPOINT_URL") or None
-force_path_style = os.environ.get("BACKUP_S3_FORCE_PATH_STYLE", "1") == "1"
-client = boto3.client(
-    "s3",
-    endpoint_url=endpoint,
-    region_name=os.environ.get("BACKUP_S3_REGION", "us-east-1"),
-    aws_access_key_id=os.environ["BACKUP_S3_ACCESS_KEY"],
-    aws_secret_access_key=os.environ["BACKUP_S3_SECRET_KEY"],
-    config=Config(
-        s3={"addressing_style": "path" if force_path_style else "virtual"}
-    ),
-)
-client.upload_file(
-    path,
-    bucket,
-    key,
-    ExtraArgs={"ServerSideEncryption": "AES256"},
-)
-expected_size = os.path.getsize(path)
-actual_size = client.head_object(Bucket=bucket, Key=key)["ContentLength"]
-if actual_size != expected_size:
-    raise RuntimeError(
-        f"uploaded object size mismatch: expected {expected_size}, got {actual_size}"
-    )
-PY
+  docker cp \
+    "$MIGRATION_DIR/upload-s3.py" \
+    "$upload_container:$container_script_path"
+  if ! docker exec "$upload_container" \
+    python "$container_script_path" "$container_path" "$object_key"
   then
     docker exec "$upload_container" rm -f "$container_path" >/dev/null 2>&1 || true
     return 1
   fi
   docker exec "$upload_container" rm -f "$container_path"
+  docker exec "$upload_container" rm -f "$container_script_path"
 }

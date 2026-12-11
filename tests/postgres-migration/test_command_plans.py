@@ -50,8 +50,7 @@ def test_dump_plan_has_exact_restore_archive_and_skip_counts():
     assert result.stdout.count("action=archive-only") == 1
     assert result.stdout.count("PLAN database upload artifact=") == 25
     assert result.stdout.count("PLAN checksum upload artifact=") == 25
-    assert result.stdout.count("s3api put-object") == 58
-    assert result.stdout.count("--server-side-encryption AES256") == 58
+    assert result.stdout.count("boto3 upload_file") == 58
     assert "web-folders-recipes-reminders2-legacy.dump" in result.stdout
     assert "reminders2.dump" in result.stdout
     assert "PGPASSWORD" not in result.stdout

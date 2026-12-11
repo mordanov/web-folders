@@ -49,7 +49,7 @@ services:
       MATH_RACERS_POSTGRES_USER: ${MATH_RACERS_POSTGRES_USER:-mathracers_user}
       MATH_RACERS_POSTGRES_PASSWORD: ${MATH_RACERS_POSTGRES_PASSWORD:-change-me-math-racers-db}
     volumes:
-      - shared_postgres_data:/var/lib/postgresql/data
+      - shared_postgres_data:/var/lib/postgresql
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
     networks:
       default:

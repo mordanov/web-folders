@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COMPOSE_FILE = ROOT / "docker-compose.yaml"
 
 
-def render_compose() -> dict:
+def render_compose(*extra_files: str) -> dict:
     environment = os.environ.copy()
     for name in re.findall(
         r"\$\{([A-Z0-9_]+):\?", COMPOSE_FILE.read_text()
@@ -24,6 +24,8 @@ def render_compose() -> dict:
             "docker-compose",
             "-f",
             str(COMPOSE_FILE),
+            *sum((["-f", str(ROOT / file)] for file in extra_files), []),
+            *(["--profile", "migration"] if extra_files else []),
             "config",
             "--format",
             "json",
@@ -85,7 +87,7 @@ def test_application_dependencies_and_storage_use_only_shared_database():
     mounts = services["recipes-db"]["volumes"]
     assert any(
         mount["source"] == "shared_postgres_data"
-        and mount["target"] == "/var/lib/postgresql/data"
+        and mount["target"] == "/var/lib/postgresql"
         for mount in mounts
     )
 
@@ -95,3 +97,14 @@ def test_solfeo_database_network_is_external_and_configurable():
 
     assert network["external"] is True
     assert network["name"].endswith("database")
+
+
+def test_rehearsal_target_uses_postgresql_18_parent_mount():
+    config = render_compose("compose.postgres-migration.yaml")
+
+    mounts = config["services"]["postgres-next"]["volumes"]
+    assert any(
+        mount["source"] == "shared_postgres_data"
+        and mount["target"] == "/var/lib/postgresql"
+        for mount in mounts
+    )

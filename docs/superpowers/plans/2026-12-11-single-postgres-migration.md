@@ -254,9 +254,8 @@ cutover; it does not rewrite Solfeo application code.
 
 - [ ] **Step 1: Build the base image**
 
-  Start from a pinned PG18.7 PostGIS image digest. Compile and install tagged
-  pgvector 1.0.0 into that same PostgreSQL installation. Generate
-  `en_US.UTF-8` and verify:
+  Start from the pinned PG18.7 pgvector image digest and install the pinned
+  PGDG PostGIS 3.7 packages into that PostgreSQL installation. Verify:
 
   ```bash
   docker build -t web-folders-postgres:18.7 postgres-shared
@@ -589,7 +588,8 @@ cutover; it does not rewrite Solfeo application code.
 
   - Build/use `postgres-shared`.
   - Switch to the fresh `shared_postgres_data` volume.
-  - Keep PGDATA at `/var/lib/postgresql/data`.
+  - Mount the new volume at `/var/lib/postgresql` and leave the PG18 entrypoint
+    to use its versioned `/var/lib/postgresql/18/docker` subdirectory.
   - Add web-folders network aliases `assistant-db` and `reminders2-db`.
   - Join `solfeo-production_database` with alias `postgres`.
   - Remove old `assistant-db` and `reminders2-db` services.
@@ -620,7 +620,7 @@ cutover; it does not rewrite Solfeo application code.
   - `SOLFEO_DATABASE_NETWORK=solfeo-production_database`
   - One PostgreSQL instance named `recipes-db`
   - Available PostGIS and pgvector versions
-  - The prohibition on changing `PGDATA` on an existing volume
+  - The prohibition on overriding `PGDATA` or changing the parent-volume mount
 
 - [ ] **Step 5: Validate the future topology without deploying it**
 
@@ -696,7 +696,7 @@ cutover; it does not rewrite Solfeo application code.
   cd "$VPS_WEB_FOLDERS_DIR"
   docker compose -f docker-compose.yaml \
     -f compose.postgres-migration.yaml \
-    --profile migration up -d postgres-next
+    --profile migration up -d postgres-next migration-utility
   docker compose -f docker-compose.yaml \
     -f compose.postgres-migration.yaml \
     --profile migration ps postgres-next

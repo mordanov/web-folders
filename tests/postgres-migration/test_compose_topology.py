@@ -1,12 +1,28 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPOSE_FILE = ROOT / "docker-compose.yaml"
+
+
+def compose_command() -> list[str]:
+    if shutil.which("docker-compose"):
+        return ["docker-compose"]
+    docker = shutil.which("docker")
+    if docker:
+        probe = subprocess.run(
+            [docker, "compose", "version"],
+            check=False,
+            capture_output=True,
+        )
+        if probe.returncode == 0:
+            return [docker, "compose"]
+    raise AssertionError("Docker Compose is required for topology tests")
 
 
 def render_compose(*extra_files: str) -> dict:
@@ -21,7 +37,7 @@ def render_compose(*extra_files: str) -> dict:
     )
     result = subprocess.run(
         [
-            "docker-compose",
+            *compose_command(),
             "-f",
             str(COMPOSE_FILE),
             *sum((["-f", str(ROOT / file)] for file in extra_files), []),

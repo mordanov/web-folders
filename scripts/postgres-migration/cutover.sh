@@ -258,6 +258,7 @@ require_confirmation capture-final-backups
 write_state capturing-final-backups 0
 compose up -d migration-utility
 ensure_utility
+"$SCRIPT_DIR/inventory.sh" "$timestamp"
 "$SCRIPT_DIR/dump-all.sh" "$timestamp"
 
 require_confirmation reset-rehearsal-target

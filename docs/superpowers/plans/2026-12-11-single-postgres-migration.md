@@ -43,6 +43,8 @@ cutover; it does not rewrite Solfeo application code.
   memberships, settings, and password verifiers without printing them.
 - `postgres-migration/merge-role-state.py` — detects role collisions and emits
   one deterministic global-role restore script.
+- `postgres-migration/transforms/recipes-merge-duplicate-categories.sql` —
+  merges the two identical source category rows before post-data constraints.
 - `scripts/postgres-migration/common.sh` — strict shell helpers and guards.
 - `scripts/postgres-migration/inventory.sh` — records non-secret source and
   target state.
@@ -462,6 +464,13 @@ cutover; it does not rewrite Solfeo application code.
   4. Restore each custom-format dump.
   5. Restore grants and sequence state included in the dump.
   6. Run `ANALYZE`.
+
+  Restore `recipes` with separate `pre-data`, `data`, and `post-data` sections.
+  Between `data` and `post-data`, execute
+  `postgres-migration/transforms/recipes-merge-duplicate-categories.sql`.
+  The transform locks the affected tables, verifies category IDs 13/27 remain
+  byte-identical with no overlapping recipe links, remaps category 27 links to
+  13, deletes category 27, and aborts on every mismatch.
 
   `pg_restore` must not use `--no-owner`; ownership is an acceptance
   requirement. On any nonzero status, stop and retain all dump artifacts.

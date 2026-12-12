@@ -119,6 +119,12 @@ def test_restore_plan_covers_exact_target_database_set_and_extensions():
     assert result.stdout.count("PLAN merge role state") == 1
     assert result.stdout.count("PLAN create database=") == 24
     assert result.stdout.count("PLAN restore database=") == 24
+    assert "PLAN split restore database=recipes sections=pre-data,data,post-data" in (
+        result.stdout
+    )
+    assert "PLAN transform database=recipes name=merge-duplicate-categories" in (
+        result.stdout
+    )
     assert result.stdout.count("PLAN apply role settings") == 1
     assert result.stdout.count("PLAN analyze database=") == 24
     assert "web-folders-recipes-reminders2-legacy" not in result.stdout
@@ -133,6 +139,21 @@ def test_target_validation_plan_checks_every_database_and_special_extensions():
     assert "PLAN postgis smoke database=ideal_city" in result.stdout
     assert "PLAN vector smoke database=assistant" in result.stdout
     assert "PLAN target database count=24" in result.stdout
+
+
+def test_recipes_duplicate_category_transform_is_auditable():
+    transform = (
+        ROOT
+        / "postgres-migration"
+        / "transforms"
+        / "recipes-merge-duplicate-categories.sql"
+    ).read_text()
+
+    assert "recipe_categories" in transform
+    assert "category_id = 27" in transform
+    assert "SET category_id = 13" in transform
+    assert "DELETE FROM recipe_categories" in transform
+    assert "LOCK TABLE" in transform
 
 
 def test_cutover_plan_orders_every_guarded_transition():

@@ -76,6 +76,8 @@ def test_export_query_covers_roles_memberships_and_settings_without_printing():
     assert "password_verifier" in sql
     assert "COPY" in sql
     assert "\\echo" not in sql
+    assert sql.index("\\set QUIET on") < sql.index("\\pset tuples_only on")
+    assert sql.index("\\set QUIET on") < sql.index("\\pset format unaligned")
 
 
 def test_merge_uses_explicit_authority_and_never_logs_verifiers(tmp_path):

@@ -1,6 +1,6 @@
+\set QUIET on
 \pset tuples_only on
 \pset format unaligned
-\set QUIET on
 
 COPY (
   SELECT json_build_object(

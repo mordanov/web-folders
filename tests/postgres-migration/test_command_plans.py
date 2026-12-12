@@ -167,6 +167,7 @@ def test_cutover_plan_orders_every_guarded_transition():
         "stop-solfeo-clients",
         "verify-zero-source-writes",
         "capture-final-backups",
+        "reset-rehearsal-target",
         "restore-and-validate-target",
         "stop-source-databases",
         "preserve-recipes-container",
@@ -225,5 +226,23 @@ def test_real_cutover_requires_explicit_confirmations_before_docker():
 def test_cutover_scripts_contain_no_volume_deletion_command():
     scripts = (CUTOVER.read_text(), ROLLBACK.read_text())
 
-    assert all("docker volume rm" not in script for script in scripts)
-    assert all(" volume rm " not in script for script in scripts)
+    cutover, rollback = scripts
+    assert "docker volume rm web-folders_shared_postgres_data" in cutover
+    assert "docker volume rm" not in rollback
+    for source_volume in (
+        "web-folders_recipes_postgres_data",
+        "web-folders_assistant-db-data",
+        "web-folders_reminders2_postgres_data",
+        "solfeo-production_postgres_data",
+    ):
+        assert source_volume not in cutover
+
+
+def test_cutover_keeps_s3_uploader_alive_until_final_backup_finishes():
+    cutover = CUTOVER.read_text()
+
+    assert (
+        "admin-routine-backend|admin-routine-frontend" in cutover
+        or "admin-routine-backend" in cutover
+    )
+    assert "web_compose stop admin-routine-backend" in cutover

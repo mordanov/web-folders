@@ -43,6 +43,7 @@ PLAN cutover step=stop-web-folders-clients
 PLAN cutover step=stop-solfeo-clients
 PLAN cutover step=verify-zero-source-writes
 PLAN cutover step=capture-final-backups
+PLAN cutover step=reset-rehearsal-target
 PLAN cutover step=restore-and-validate-target
 PLAN cutover step=stop-source-databases
 PLAN cutover step=preserve-recipes-container
@@ -77,7 +78,14 @@ web_compose() {
 }
 
 solfeo_compose() {
-  local compose_args=(-f "$SOLFEO_COMPOSE_FILE")
+  local compose_args=()
+  if [ -n "${SOLFEO_ENV_FILE:-}" ]; then
+    compose_args+=(--env-file "$SOLFEO_ENV_FILE")
+  fi
+  if [ -n "${SOLFEO_IMAGES_ENV_FILE:-}" ]; then
+    compose_args+=(--env-file "$SOLFEO_IMAGES_ENV_FILE")
+  fi
+  compose_args+=(-f "$SOLFEO_COMPOSE_FILE")
   if [ -n "${SOLFEO_PROXY_COMPOSE_FILE:-}" ]; then
     compose_args+=(-f "$SOLFEO_PROXY_COMPOSE_FILE")
   fi
@@ -89,7 +97,7 @@ solfeo_compose() {
 
 web_client_services() {
   web_compose config --services \
-    | grep -Ev '^(recipes-db|assistant-db|reminders2-db|certbot|docker-cleanup)$'
+    | grep -Ev '^(recipes-db|assistant-db|reminders2-db|admin-routine-backend|certbot|docker-cleanup)$'
 }
 
 solfeo_client_services() {
@@ -238,8 +246,17 @@ require_confirmation capture-final-backups
 write_state capturing-final-backups 0
 "$SCRIPT_DIR/dump-all.sh" "$timestamp"
 
+require_confirmation reset-rehearsal-target
+write_state resetting-rehearsal-target 0
+compose rm -sf postgres-next migration-utility
+docker volume rm web-folders_shared_postgres_data
+compose up -d postgres-next migration-utility
+wait_for_health "$(compose ps -q postgres-next)"
+compose exec -T migration-utility true
+
 require_confirmation restore-and-validate-target
 write_state restoring-target 0
+web_compose stop admin-routine-backend
 "$SCRIPT_DIR/restore-all.sh" "$timestamp"
 "$SCRIPT_DIR/validate-target.sh" "$timestamp"
 

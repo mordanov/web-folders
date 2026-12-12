@@ -81,7 +81,14 @@ web_compose() {
 }
 
 solfeo_compose() {
-  local compose_args=(-f "$SOLFEO_COMPOSE_FILE")
+  local compose_args=()
+  if [ -n "${SOLFEO_ENV_FILE:-}" ]; then
+    compose_args+=(--env-file "$SOLFEO_ENV_FILE")
+  fi
+  if [ -n "${SOLFEO_IMAGES_ENV_FILE:-}" ]; then
+    compose_args+=(--env-file "$SOLFEO_IMAGES_ENV_FILE")
+  fi
+  compose_args+=(-f "$SOLFEO_COMPOSE_FILE")
   if [ -n "${SOLFEO_PROXY_COMPOSE_FILE:-}" ]; then
     compose_args+=(-f "$SOLFEO_PROXY_COMPOSE_FILE")
   fi

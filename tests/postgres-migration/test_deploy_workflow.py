@@ -28,5 +28,6 @@ def test_workflow_validates_migration_compose_profile():
     workflow = WORKFLOW.read_text()
 
     assert "compose.postgres-migration.yaml" in workflow
+    assert 'Path("compose.postgres-migration.yaml").read_text()' in workflow
     assert re.search(r'"--profile",\s*"migration"', workflow)
     assert re.search(r'"config",\s*"--quiet"', workflow)

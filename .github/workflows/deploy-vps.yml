@@ -67,9 +67,13 @@ jobs:
           from pathlib import Path
 
           environment = os.environ.copy()
+          compose_text = (
+              Path("docker-compose.yaml").read_text()
+              + Path("compose.postgres-migration.yaml").read_text()
+          )
           required = re.findall(
               r"\$\{([A-Z0-9_]+):\?",
-              Path("docker-compose.yaml").read_text(),
+              compose_text,
           )
           for name in required:
               environment.setdefault(name, "test-only")

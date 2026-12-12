@@ -248,6 +248,7 @@ def test_cutover_keeps_s3_uploader_alive_until_final_backup_finishes():
     assert "web_compose stop admin-routine-backend" in cutover
     assert "compose up -d migration-utility" in cutover
     assert "ensure_utility" in cutover
+    assert "web_compose start admin-routine-backend" in cutover
     assert '"$SCRIPT_DIR/inventory.sh" "$timestamp"' in cutover
 
 

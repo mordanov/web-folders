@@ -27,8 +27,11 @@ def compose_command() -> list[str]:
 
 def render_compose(*extra_files: str) -> dict:
     environment = os.environ.copy()
+    compose_text = COMPOSE_FILE.read_text()
+    for extra_file in extra_files:
+        compose_text += "\n" + (ROOT / extra_file).read_text()
     for name in re.findall(
-        r"\$\{([A-Z0-9_]+):\?", COMPOSE_FILE.read_text()
+        r"\$\{([A-Z0-9_]+):\?", compose_text
     ):
         environment.setdefault(name, "test-only")
     environment.setdefault(

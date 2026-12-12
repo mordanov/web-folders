@@ -142,6 +142,7 @@ do
     echo "missing dump: $dump_path" >&2
     exit 1
   fi
+  echo "creating target database $target_database for $source_database"
 
   compose exec -T \
     -e PGPASSFILE=/migration/.pgpass \
@@ -169,6 +170,7 @@ do
       -U "$target_admin_role" \
       -d "$target_database" \
       "/migration/$timestamp/$artifact"
+  echo "restored target database $target_database"
 done 3< <(manifest_databases)
 
 compose exec -T \
@@ -185,6 +187,7 @@ while IFS=$'\t' read -r -u 3 \
   target_database owner action extensions
 do
   [ "$action" = restore ] || continue
+  echo "analyzing target database $target_database"
   compose exec -T \
     -e PGPASSFILE=/migration/.pgpass \
     migration-utility \

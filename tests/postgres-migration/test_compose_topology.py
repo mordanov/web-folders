@@ -111,6 +111,13 @@ def test_application_dependencies_and_storage_use_only_shared_database():
     )
 
 
+def test_sites_manifest_does_not_deploy_removed_database_services():
+    sites = (ROOT / "sites.yaml").read_text()
+
+    assert "assistant-db" not in sites
+    assert "reminders2-db" not in sites
+
+
 def test_solfeo_database_network_is_external_and_configurable():
     network = render_compose()["networks"]["solfeo_database"]
 

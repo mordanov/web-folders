@@ -191,7 +191,7 @@ sites:
       server_names_var: REMINDERS2_SERVER_NAMES
     template_vars: [REMINDERS2_INTERNAL_AUTH_SECRET]
     health_path: /openapi.json
-    compose_services: [reminders2-db, reminders2-backend, reminders2-frontend]
+    compose_services: [reminders2-backend, reminders2-frontend]
 
   - id: movie-catalog
     priority: 180

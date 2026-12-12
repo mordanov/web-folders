@@ -127,12 +127,24 @@ stop_solfeo_clients() {
   local services=()
   mapfile -t services < <(solfeo_client_services)
   [ "${#services[@]}" -eq 0 ] || solfeo_compose stop "${services[@]}"
+  mapfile -t services < <(
+    docker ps --filter label=com.docker.compose.project=solfeo-production \
+      --format '{{.Names}}' \
+      | grep -v "^solfeo-production-postgres-1$"
+  )
+  [ "${#services[@]}" -eq 0 ] || docker stop "${services[@]}"
 }
 
 start_solfeo_clients() {
   local services=()
   mapfile -t services < <(solfeo_client_services)
   [ "${#services[@]}" -eq 0 ] || solfeo_compose start "${services[@]}"
+  mapfile -t services < <(
+    docker ps -a --filter label=com.docker.compose.project=solfeo-production \
+      --format '{{.Names}}' \
+      | grep -v "^solfeo-production-postgres-1$"
+  )
+  [ "${#services[@]}" -eq 0 ] || docker start "${services[@]}"
 }
 
 require_confirmation() {

@@ -246,3 +246,11 @@ def test_cutover_keeps_s3_uploader_alive_until_final_backup_finishes():
         or "admin-routine-backend" in cutover
     )
     assert "web_compose stop admin-routine-backend" in cutover
+
+
+def test_cutover_handles_solfeo_orphan_worker_containers():
+    scripts = (CUTOVER.read_text(), ROLLBACK.read_text())
+
+    for script in scripts:
+        assert 'com.docker.compose.project=solfeo-production' in script
+        assert 'grep -v "^solfeo-production-postgres-1$"' in script

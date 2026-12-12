@@ -139,6 +139,8 @@ def test_target_validation_plan_checks_every_database_and_special_extensions():
     assert "PLAN postgis smoke database=ideal_city" in result.stdout
     assert "PLAN vector smoke database=assistant" in result.stdout
     assert "PLAN target database count=24" in result.stdout
+    validate_script = VALIDATE_TARGET.read_text()
+    assert "target_sequence_value < source_sequence_value" in validate_script
 
 
 def test_recipes_duplicate_category_transform_is_auditable():

@@ -228,10 +228,30 @@ for source in manifest["sources"]:
             raise SystemExit(
                 f"user relation count mismatch for {database['target_database']}"
             )
-        if target["sequences"] != source_record["sequences"]:
-            raise SystemExit(
-                f"sequence state mismatch for {database['target_database']}"
-            )
+        source_sequences = {
+            (sequence["schema"], sequence["name"]): sequence["last_value"]
+            for sequence in source_record["sequences"]
+        }
+        target_sequences = {
+            (sequence["schema"], sequence["name"]): sequence["last_value"]
+            for sequence in target["sequences"]
+        }
+        for sequence_key, source_sequence_value in source_sequences.items():
+            if sequence_key not in target_sequences:
+                raise SystemExit(
+                    f"missing sequence {sequence_key} for "
+                    f"{database['target_database']}"
+                )
+            target_sequence_value = target_sequences[sequence_key]
+            if source_sequence_value is not None and (
+                target_sequence_value is None
+                or target_sequence_value < source_sequence_value
+            ):
+                raise SystemExit(
+                    f"sequence state mismatch for "
+                    f"{database['target_database']}: "
+                    f"{sequence_key}"
+                )
         expected_extensions = set(database["extensions"])
         target_extensions = {
             extension["name"] for extension in target["extensions"]

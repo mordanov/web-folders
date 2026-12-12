@@ -250,6 +250,8 @@ def test_cutover_keeps_s3_uploader_alive_until_final_backup_finishes():
     assert "ensure_utility" in cutover
     assert "web_compose start admin-routine-backend" in cutover
     assert '"$SCRIPT_DIR/inventory.sh" "$timestamp"' in cutover
+    assert 'web_compose up -d --no-build "${services[@]}"' in cutover
+    assert 'web_compose start "${services[@]}"' not in cutover
 
 
 def test_cutover_handles_solfeo_orphan_worker_containers():

@@ -120,7 +120,7 @@ start_web_clients() {
     fi
     services+=("$service")
   done < <(web_client_services)
-  [ "${#services[@]}" -eq 0 ] || web_compose start "${services[@]}"
+  [ "${#services[@]}" -eq 0 ] || web_compose up -d --no-build "${services[@]}"
 }
 
 stop_solfeo_clients() {

@@ -41,6 +41,12 @@ The sources total approximately 600 MB at the inventory time. The VPS has
 approximately 13 GB available, so backups, images, and the new data volume fit,
 but disk space remains a mandatory preflight gate.
 
+The source `recipes` database contains two byte-identical
+`recipe_categories` rows (`id=13` and `id=27`) despite its valid unique
+constraint. Rehearsal also contains a guarded transform that preserves the
+older category, remaps the five references from 27 to 13, deletes 27, and runs
+before PostgreSQL restores the post-data constraints.
+
 ## Architecture
 
 ### Target Cluster
@@ -175,8 +181,11 @@ Alpine/Debian and extension-version differences.
 2. Restore roles, then all 24 application databases.
 3. Restore database owners, privileges, sequences, extension objects, large
    objects, and collation-sensitive indexes.
-4. Run `ANALYZE` on every restored database.
-5. Compare source and target:
+4. For `recipes`, run the duplicate-category transform after table data and
+   before post-data constraints. Abort if the two rows, bytes, or reference
+   overlap differ from the inventory.
+5. Run `ANALYZE` on every restored database.
+6. Compare source and target:
    - Database and relation counts.
    - Extension names and compatible versions.
    - Owners and role attributes.

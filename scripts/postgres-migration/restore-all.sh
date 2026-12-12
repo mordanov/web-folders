@@ -27,6 +27,10 @@ if [ "${PLAN_ONLY:-0}" = 1 ]; then
     printf 'PLAN create database=%s owner=%s\n' "$target_database" "$owner"
     printf 'PLAN restore database=%s artifact=%s.dump owner=%s extensions=%s\n' \
       "$target_database" "$target_database" "$owner" "$extensions"
+    if [ "$target_database" = recipes ]; then
+      echo "PLAN split restore database=recipes sections=pre-data,data,post-data"
+      echo "PLAN transform database=recipes name=merge-duplicate-categories"
+    fi
   done 3< <(manifest_databases)
   echo "PLAN apply role settings"
   while IFS=$'\t' read -r -u 3 \
@@ -161,15 +165,48 @@ do
       "$dump_path" \
       "migration-utility:/migration/$timestamp/$artifact"
   fi
-  compose exec -T \
-    -e PGPASSFILE=/migration/.pgpass \
-    migration-utility \
-    pg_restore \
-      --exit-on-error \
-      -h postgres-next \
-      -U "$target_admin_role" \
-      -d "$target_database" \
-      "/migration/$timestamp/$artifact"
+  if [ "$target_database" = recipes ]; then
+    for section in pre-data data; do
+      compose exec -T \
+        -e PGPASSFILE=/migration/.pgpass \
+        migration-utility \
+        pg_restore \
+          --exit-on-error \
+          --section="$section" \
+          -h postgres-next \
+          -U "$target_admin_role" \
+          -d "$target_database" \
+          "/migration/$timestamp/$artifact"
+    done
+    compose exec -T \
+      -e PGPASSFILE=/migration/.pgpass \
+      migration-utility \
+      psql -X -v ON_ERROR_STOP=1 \
+        -h postgres-next \
+        -U "$target_admin_role" \
+        -d "$target_database" \
+        -f /migration-tools/transforms/recipes-merge-duplicate-categories.sql
+    compose exec -T \
+      -e PGPASSFILE=/migration/.pgpass \
+      migration-utility \
+      pg_restore \
+        --exit-on-error \
+        --section=post-data \
+        -h postgres-next \
+        -U "$target_admin_role" \
+        -d "$target_database" \
+        "/migration/$timestamp/$artifact"
+  else
+    compose exec -T \
+      -e PGPASSFILE=/migration/.pgpass \
+      migration-utility \
+      pg_restore \
+        --exit-on-error \
+        -h postgres-next \
+        -U "$target_admin_role" \
+        -d "$target_database" \
+        "/migration/$timestamp/$artifact"
+  fi
   echo "restored target database $target_database"
 done 3< <(manifest_databases)
 

@@ -69,10 +69,13 @@ server_version="$(
       -d postgres \
       -c "SHOW server_version"
 )"
-if [ "$server_version" != 18.7 ]; then
-  echo "expected PostgreSQL 18.7, found $server_version" >&2
-  exit 1
-fi
+case "$server_version" in
+  18.7*) ;;
+  *)
+    echo "expected PostgreSQL 18.7, found $server_version" >&2
+    exit 1
+    ;;
+esac
 
 database_count="$(
   compose exec -T \

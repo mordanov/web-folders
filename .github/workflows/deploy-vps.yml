@@ -152,6 +152,8 @@ jobs:
           FITSTARS_S3_READ_SECRET_KEY="${FITSTARS_S3_READ_SECRET_KEY:-placeholder-fitstars-read-secret}" \
           FITSTARS_RELEASE_ID="${FITSTARS_RELEASE_ID:-placeholder-fitstars-release}" \
           FILE_UPLOADER_BOT_BOT_TOKEN="${FILE_UPLOADER_BOT_BOT_TOKEN:-placeholder-file-uploader-bot-token}" \
+          FILE_UPLOADER_BOT_TELEGRAM_API_ID="${FILE_UPLOADER_BOT_TELEGRAM_API_ID:-1}" \
+          FILE_UPLOADER_BOT_TELEGRAM_API_HASH="${FILE_UPLOADER_BOT_TELEGRAM_API_HASH:-placeholder-telegram-api-hash}" \
           FILE_UPLOADER_BOT_ARCHIVE_FOLDER_ID="${FILE_UPLOADER_BOT_ARCHIVE_FOLDER_ID:-1}" \
           ASSISTANT_POSTGRES_PASSWORD="${ASSISTANT_POSTGRES_PASSWORD:-placeholder-assistant-db-password}" \
           ASSISTANT_IMAGE="${ASSISTANT_IMAGE:-ghcr.io/mordanov/miveralta-assistant-backend:placeholder}" \

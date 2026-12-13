@@ -56,7 +56,6 @@ services:
         aliases:
           - assistant-db
           - recipes-db
-          - reminders2-db
       solfeo_database:
         aliases:
           - postgres
@@ -729,7 +728,7 @@ services:
     image: ghcr.io/mordanov/reminders2-backend:latest
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+asyncpg://${REMINDERS2_POSTGRES_USER:-reminders2_user}:${REMINDERS2_POSTGRES_PASSWORD:?REMINDERS2_POSTGRES_PASSWORD is required}@reminders2-db:5432/${REMINDERS2_POSTGRES_DB:-reminders2}
+      DATABASE_URL: postgresql+asyncpg://${REMINDERS2_POSTGRES_USER:-reminders2_user}:${REMINDERS2_POSTGRES_PASSWORD:?REMINDERS2_POSTGRES_PASSWORD is required}@recipes-db:5432/${REMINDERS2_POSTGRES_DB:-reminders2}
       APP_TIMEZONE: ${REMINDERS2_APP_TIMEZONE:-Europe/Madrid}
       INTERNAL_AUTH_SECRET: ${REMINDERS2_INTERNAL_AUTH_SECRET:?REMINDERS2_INTERNAL_AUTH_SECRET is required}
       AUTH_USER_1_USERNAME: ${REMINDERS2_AUTH_USER_1_USERNAME:?REMINDERS2_AUTH_USER_1_USERNAME is required}

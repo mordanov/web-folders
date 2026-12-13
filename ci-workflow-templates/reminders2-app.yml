@@ -69,7 +69,8 @@ jobs:
           ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
             "cd /home/deploy/web-folders && \
              if docker compose config --services | grep -qx reminders2-backend \
-               && docker compose ps --status running --services | grep -qx reminders2-db; then \
+               && docker compose config --services | grep -qx reminders2-frontend \
+               && docker compose ps --status running --services | grep -qx recipes-db; then \
                docker compose pull reminders2-backend reminders2-frontend && \
                docker compose up -d --no-deps reminders2-backend reminders2-frontend; \
              else \

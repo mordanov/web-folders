@@ -68,7 +68,7 @@ def test_compose_exposes_exactly_one_postgresql_server():
     assert services["recipes-db"]["image"].startswith("web-folders-postgres:")
 
 
-def test_shared_service_preserves_all_existing_database_hostnames():
+def test_shared_service_preserves_remaining_database_hostnames():
     config = render_compose()
     recipes_db = config["services"]["recipes-db"]
     networks = recipes_db["networks"]
@@ -76,11 +76,9 @@ def test_shared_service_preserves_all_existing_database_hostnames():
     assert networks["default"]["aliases"] == [
         "assistant-db",
         "recipes-db",
-        "reminders2-db",
     ] or set(networks["default"]["aliases"]) == {
         "assistant-db",
         "recipes-db",
-        "reminders2-db",
     }
     assert networks["solfeo_database"]["aliases"] == ["postgres"]
     assert recipes_db.get("ports") is None
@@ -96,6 +94,12 @@ def test_application_dependencies_and_storage_use_only_shared_database():
         "db-password-sync",
     ):
         assert "recipes-db" in services[service]["depends_on"]
+
+    reminders_database_url = services["reminders2-backend"]["environment"][
+        "DATABASE_URL"
+    ]
+    assert "@recipes-db:5432/" in reminders_database_url
+    assert "reminders2-db" not in reminders_database_url
 
     volumes = config["volumes"]
     assert "shared_postgres_data" in volumes

@@ -115,6 +115,51 @@ def test_application_dependencies_and_storage_use_only_shared_database():
     )
 
 
+def test_file_uploader_bot_uses_shared_database_topology():
+    services = render_compose()["services"]
+    uploader = services["file-uploader-bot"]
+
+    database_url = uploader["environment"]["DATABASE_URL"]
+    assert database_url.startswith(
+        "postgresql+asyncpg://file_uploader_bot_user:"
+    )
+    assert "@recipes-db:5432/file_uploader_bot" in database_url
+    assert "recipes-db" in uploader["depends_on"]
+    assert "db-password-sync" in uploader["depends_on"]
+
+    required_database_environment = {
+        "FILE_UPLOADER_BOT_POSTGRES_DB",
+        "FILE_UPLOADER_BOT_POSTGRES_USER",
+        "FILE_UPLOADER_BOT_POSTGRES_PASSWORD",
+    }
+    for service in ("recipes-db", "db-password-sync"):
+        assert required_database_environment.issubset(
+            services[service]["environment"]
+        )
+
+
+def test_file_uploader_bot_receives_gmail_deployment_environment():
+    uploader = render_compose()["services"]["file-uploader-bot"]
+
+    required_environment = {
+        "GMAIL_ENABLED",
+        "GMAIL_ACCOUNTS",
+        "GMAIL_CLIENT_ID",
+        "GMAIL_CLIENT_SECRET",
+        "VERA_EMAIL",
+        "VERA_REFRESH_TOKEN",
+        "TAMARA_EMAIL",
+        "TAMARA_REFRESH_TOKEN",
+        "GMAIL_POLL_INTERVAL_SECONDS",
+        "NOTIFICATION_CHAT_ID",
+        "MCP_ENABLED",
+        "MCP_URL",
+        "EMAIL_SOURCE_LANGUAGE",
+        "OPENAI_MODEL",
+    }
+    assert required_environment.issubset(uploader["environment"])
+
+
 def test_sites_manifest_does_not_deploy_removed_database_services():
     sites = (ROOT / "sites.yaml").read_text()
 

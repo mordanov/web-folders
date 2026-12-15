@@ -263,6 +263,15 @@ sites:
     health_path: /health/ready
     compose_services: [assistant-migrate, assistant-worker, assistant-scheduler, assistant-api]
 
+  - id: engym
+    priority: 250
+    cert_label: engym
+    domain:
+      primary_var: ENGYM_PRIMARY_DOMAIN
+      server_names_var: ENGYM_SERVER_NAMES
+    health_path: /
+    compose_services: [engym-gateway, indexes, ai-architecture, cache, harness-signals, architecture-signals]
+
 workers:
   # Solfeo Telegram polling now belongs to the isolated product deployment.
   - id: fuel-weather-bot

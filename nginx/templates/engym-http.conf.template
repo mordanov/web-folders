@@ -1,0 +1,16 @@
+# Served until the certificate exists (also used by deploy health checks over HTTP).
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${ENGYM_SERVER_NAMES};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        set $engym_gateway http://engym-gateway:80;
+        proxy_pass $engym_gateway;
+        include /etc/nginx/snippets/proxy-common.conf;
+    }
+}

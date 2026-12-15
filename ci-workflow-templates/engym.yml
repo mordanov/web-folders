@@ -1,0 +1,144 @@
+name: Build & Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-deploy-main
+  cancel-in-progress: true
+
+jobs:
+  backend-tests:
+    name: Backend tests (${{ matrix.lab }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        lab: [indexes, ai-architecture, cache, harness-signals, architecture-signals]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        working-directory: labs/${{ matrix.lab }}/backend
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        working-directory: labs/${{ matrix.lab }}/backend
+        run: pytest
+
+  frontend-tests:
+    name: Frontend tests (${{ matrix.lab }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - lab: indexes
+          - lab: ai-architecture
+          - lab: harness-signals
+          - lab: architecture-signals
+          # cache playwright config starts the backend via webServer, so needs Python too
+          - lab: cache
+            needs_backend: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        if: matrix.needs_backend
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        if: matrix.needs_backend
+        working-directory: labs/${{ matrix.lab }}/backend
+        run: pip install -r requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        working-directory: labs/${{ matrix.lab }}/frontend
+        run: npm ci
+
+      - name: Install Playwright browsers
+        working-directory: labs/${{ matrix.lab }}/frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run tests
+        working-directory: labs/${{ matrix.lab }}/frontend
+        run: npx playwright test
+
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    needs: [backend-tests, frontend-tests]
+    strategy:
+      matrix:
+        include:
+          - name: indexes
+            context: labs/indexes
+          - name: ai-architecture
+            context: labs/ai-architecture
+          - name: cache
+            context: labs/cache
+          - name: harness-signals
+            context: labs/harness-signals
+          - name: architecture-signals
+            context: labs/architecture-signals
+          - name: gateway
+            context: nginx
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v5
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          tags: ghcr.io/mordanov/engym-${{ matrix.name }}:latest
+
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Pull and restart services
+        run: |
+          ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} \
+            "cd /home/deploy/web-folders && \
+             docker compose pull \
+               engym-gateway \
+               indexes \
+               ai-architecture \
+               cache \
+               harness-signals \
+               architecture-signals && \
+             docker compose up -d --no-deps \
+               engym-gateway \
+               indexes \
+               ai-architecture \
+               cache \
+               harness-signals \
+               architecture-signals && \
+             (docker image prune -f || true)"

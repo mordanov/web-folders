@@ -1,0 +1,18 @@
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${ENGYM_SERVER_NAMES};
+
+    ssl_certificate /etc/letsencrypt/live/${ENGYM_PRIMARY_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${ENGYM_PRIMARY_DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+
+    location / {
+        set $engym_gateway http://engym-gateway:80;
+        proxy_pass $engym_gateway;
+        include /etc/nginx/snippets/proxy-common.conf;
+    }
+}

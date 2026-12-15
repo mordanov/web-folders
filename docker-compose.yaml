@@ -296,6 +296,8 @@ services:
       FITSTARS_SERVER_NAMES: ${FITSTARS_SERVER_NAMES:-fitness.miveralta.ru}
       ASSISTANT_PRIMARY_DOMAIN: ${ASSISTANT_PRIMARY_DOMAIN:-assistant.miveralta.ru}
       ASSISTANT_SERVER_NAMES: ${ASSISTANT_SERVER_NAMES:-assistant.miveralta.ru}
+      ENGYM_PRIMARY_DOMAIN: ${ENGYM_PRIMARY_DOMAIN:-engym.miveralta.ru}
+      ENGYM_SERVER_NAMES: ${ENGYM_SERVER_NAMES:-engym.miveralta.ru}
       REMINDERS2_AUTH_USER_1_USERNAME: ${REMINDERS2_AUTH_USER_1_USERNAME:?REMINDERS2_AUTH_USER_1_USERNAME is required}
       REMINDERS2_AUTH_USER_1_PASSWORD: ${REMINDERS2_AUTH_USER_1_PASSWORD:?REMINDERS2_AUTH_USER_1_PASSWORD is required}
       REMINDERS2_AUTH_USER_2_USERNAME: ${REMINDERS2_AUTH_USER_2_USERNAME:?REMINDERS2_AUTH_USER_2_USERNAME is required}
@@ -343,6 +345,7 @@ services:
       - math-racers-frontend
       - cooking-course
       - fitstars-course
+      - engym-gateway
 
   certbot:
     image: certbot/certbot:latest
@@ -1075,6 +1078,39 @@ services:
     mem_limit: 256m
     healthcheck: *assistant-job-health
 
+  # ── engym (Engineering Gym) ──────────────────────────────────────────────────
+  engym-gateway:
+    image: ghcr.io/mordanov/engym-gateway:latest
+    restart: unless-stopped
+
+  indexes:
+    image: ghcr.io/mordanov/engym-indexes:latest
+    restart: unless-stopped
+
+  ai-architecture:
+    image: ghcr.io/mordanov/engym-ai-architecture:latest
+    restart: unless-stopped
+
+  cache:
+    image: ghcr.io/mordanov/engym-cache:latest
+    restart: unless-stopped
+
+  harness-signals:
+    image: ghcr.io/mordanov/engym-harness-signals:latest
+    restart: unless-stopped
+    volumes:
+      - harness_signals_data:/data
+    environment:
+      SIGNAL_DATABASE_PATH: /data/signals.db
+
+  architecture-signals:
+    image: ghcr.io/mordanov/engym-architecture-signals:latest
+    restart: unless-stopped
+    volumes:
+      - architecture_signals_data:/data
+    environment:
+      SIGNAL_DATABASE_PATH: /data/signals.db
+
 volumes:
   shared_postgres_data:
   solfeo_telegram_prototype_data:
@@ -1092,6 +1128,8 @@ volumes:
   label_system_icons_generated:
   certbot_certs:
   certbot_www:
+  harness_signals_data:
+  architecture_signals_data:
   telegram_bot_api_data:
   verdecora_bot_data:
   doc_forge_uploads:

@@ -33,7 +33,7 @@ jobs:
 
       - name: Run tests
         working-directory: labs/${{ matrix.lab }}/backend
-        run: pytest
+        run: python -m pytest
 
   frontend-tests:
     name: Frontend tests (${{ matrix.lab }})

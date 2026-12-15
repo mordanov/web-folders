@@ -139,9 +139,9 @@ def test_file_uploader_bot_uses_shared_database_topology():
 
 
 def test_file_uploader_bot_receives_gmail_deployment_environment():
-    uploader = render_compose()["services"]["file-uploader-bot"]
+    uploader = render_compose()["services"]["file-uploader-bot"]["environment"]
 
-    required_environment = {
+    runtime_names = {
         "GMAIL_ENABLED",
         "GMAIL_ACCOUNTS",
         "GMAIL_CLIENT_ID",
@@ -157,7 +157,8 @@ def test_file_uploader_bot_receives_gmail_deployment_environment():
         "EMAIL_SOURCE_LANGUAGE",
         "OPENAI_MODEL",
     }
-    assert required_environment.issubset(uploader["environment"])
+    missing_runtime_names = runtime_names - uploader.keys()
+    assert not missing_runtime_names
 
 
 def test_sites_manifest_does_not_deploy_removed_database_services():

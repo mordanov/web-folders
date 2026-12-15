@@ -11,6 +11,7 @@ VALIDATE_TARGET = ROOT / "scripts" / "postgres-migration" / "validate-target.sh"
 CUTOVER = ROOT / "scripts" / "postgres-migration" / "cutover.sh"
 ROLLBACK = ROOT / "scripts" / "postgres-migration" / "rollback.sh"
 DEPLOY_ONE_DB = ROOT / "deploy-one-db.sh"
+SITES_LIB = ROOT / "scripts" / "sites-lib.sh"
 
 
 def run_plan_only(script: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -134,6 +135,7 @@ def test_restore_plan_covers_exact_target_database_set_and_extensions():
 
 def test_deploy_expected_database_count_tracks_sites_manifest():
     deploy_script = DEPLOY_ONE_DB.read_text()
+    sites_lib = SITES_LIB.read_text()
 
     expected_non_manifest_databases = {
         "recipes",
@@ -149,10 +151,11 @@ def test_deploy_expected_database_count_tracks_sites_manifest():
         "travelsearch",
     }
     assert expected_non_manifest_databases.issubset(
-        set(deploy_script.split("NON_MANIFEST_DATABASES=(")[1].split(")", 1)[0].split())
+        set(sites_lib.split("NON_MANIFEST_DATABASES=(")[1].split(")", 1)[0].split())
     )
-    assert "sites_with_db | awk 'END { print NR + 0 }'" in deploy_script
-    assert "+ ${#NON_MANIFEST_DATABASES[@]}" in deploy_script
+    assert "sites_with_db | awk 'END { print NR + 0 }'" in sites_lib
+    assert "+ ${#NON_MANIFEST_DATABASES[@]}" in sites_lib
+    assert "expected_application_database_count" in deploy_script
     assert 'if [ "$database_count" != "$expected_database_count" ]; then' in (
         deploy_script
     )
@@ -166,9 +169,10 @@ def test_target_validation_plan_checks_every_database_and_special_extensions():
     assert result.stdout.count("PLAN validate database=") == 24
     assert "PLAN postgis smoke database=ideal_city" in result.stdout
     assert "PLAN vector smoke database=assistant" in result.stdout
-    assert "PLAN target database count=24" in result.stdout
+    assert "PLAN target database count=25" in result.stdout
     validate_script = VALIDATE_TARGET.read_text()
     assert "target_sequence_value < source_sequence_value" in validate_script
+    assert 'database_count" != "$expected_database_count"' in validate_script
 
 
 def test_recipes_duplicate_category_transform_is_auditable():
@@ -197,6 +201,7 @@ def test_cutover_plan_orders_every_guarded_transition():
         "capture-final-backups",
         "reset-rehearsal-target",
         "restore-and-validate-target",
+        "provision-current-manifest-databases",
         "stop-source-databases",
         "preserve-recipes-container",
         "expose-shared-service",
@@ -225,6 +230,7 @@ def test_rollback_plan_restores_original_container_names_before_clients():
         "remove-shared-target-container",
         "restore-old-container-names",
         "start-source-databases",
+        "provision-manifest-databases",
         "start-web-folders-clients",
         "start-solfeo-clients",
         "validate-source-health",
@@ -234,6 +240,12 @@ def test_rollback_plan_restores_original_container_names_before_clients():
     ]
     assert positions == sorted(positions)
     assert "web-folders-recipes-db-rollback" in result.stdout
+    assert "provision-manifest-databases" in result.stdout
+    rollback = ROLLBACK.read_text()
+    assert "web_compose run --rm --no-deps db-password-sync" in rollback
+    password_sync = (ROOT / "scripts" / "sync-app-db-users.sh").read_text()
+    assert 'DB_HOST="${DB_HOST:-recipes-db}"' in password_sync
+    assert "sites.yaml" in password_sync
     assert "volume" not in result.stdout.lower() or "volume deletion forbidden" in result.stdout
 
 
@@ -280,6 +292,10 @@ def test_cutover_keeps_s3_uploader_alive_until_final_backup_finishes():
     assert '"$SCRIPT_DIR/inventory.sh" "$timestamp"' in cutover
     assert 'web_compose up -d --no-build "${services[@]}"' in cutover
     assert 'web_compose start "${services[@]}"' not in cutover
+    assert (
+        "compose run --rm --no-deps -e DB_HOST=postgres-next db-password-sync"
+        in cutover
+    )
 
 
 def test_cutover_handles_solfeo_orphan_worker_containers():

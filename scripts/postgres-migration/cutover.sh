@@ -45,6 +45,7 @@ PLAN cutover step=verify-zero-source-writes
 PLAN cutover step=capture-final-backups
 PLAN cutover step=reset-rehearsal-target
 PLAN cutover step=restore-and-validate-target
+PLAN cutover step=provision-current-manifest-databases
 PLAN cutover step=stop-source-databases
 PLAN cutover step=preserve-recipes-container
 PLAN cutover step=expose-shared-service
@@ -274,6 +275,8 @@ require_confirmation restore-and-validate-target
 write_state restoring-target 0
 web_compose stop admin-routine-backend
 "$SCRIPT_DIR/restore-all.sh" "$timestamp"
+require_confirmation provision-current-manifest-databases
+compose run --rm --no-deps -e DB_HOST=postgres-next db-password-sync
 "$SCRIPT_DIR/validate-target.sh" "$timestamp"
 
 require_confirmation stop-source-databases

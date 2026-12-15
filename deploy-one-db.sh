@@ -22,19 +22,6 @@ fi
 # The "admin" Postgres role/DB (owns the cluster). Not in the manifest.
 RECIPES_DB="${RECIPES_POSTGRES_DB:-recipes}"
 RECIPES_USER="${RECIPES_POSTGRES_USER:-recipes_user}"
-NON_MANIFEST_DATABASES=(
-  recipes
-  assistant
-  reminders2
-  reminders
-  auth2db
-  authdb
-  ideal_city
-  servinga
-  solfeo
-  ticket_manager
-  travelsearch
-)
 
 compose() {
   if command -v docker-compose >/dev/null 2>&1; then
@@ -96,12 +83,6 @@ ensure_app_dbs() {
     echo "Ensuring $id role/database exist..."
     ensure_role_db "$app_user" "$app_pw" "$app_db"
   done < <(sites_with_db)
-}
-
-expected_application_database_count() {
-  local manifest_count
-  manifest_count=$(sites_with_db | awk 'END { print NR + 0 }')
-  printf '%s\n' "$((manifest_count + ${#NON_MANIFEST_DATABASES[@]}))"
 }
 
 verify_shared_cluster() {

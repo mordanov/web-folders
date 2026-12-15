@@ -42,6 +42,7 @@ PLAN rollback step=remove-shared-target-container
 PLAN rollback step=restore-old-container-names
 PLAN rollback source=web-folders-recipes-db-rollback target=web-folders-recipes-db-1
 PLAN rollback step=start-source-databases
+PLAN rollback step=provision-manifest-databases
 PLAN rollback step=start-web-folders-clients
 PLAN rollback step=start-solfeo-clients
 PLAN rollback step=validate-source-health
@@ -175,6 +176,8 @@ wait_for_health web-folders-recipes-db-1
 wait_for_health web-folders-assistant-db-1
 wait_for_health web-folders-reminders2-db-1
 wait_for_health solfeo-production-postgres-1
+
+web_compose run --rm --no-deps db-password-sync
 
 start_clients
 

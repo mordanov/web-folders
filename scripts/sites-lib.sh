@@ -14,6 +14,22 @@
 SITES_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SITES_YAML="${SITES_YAML:-$SITES_LIB_DIR/../sites.yaml}"
 
+# Existing databases that are owned by the shared admin, infrastructure, or
+# legacy/product deployments rather than a current sites.yaml db block.
+NON_MANIFEST_DATABASES=(
+  recipes
+  assistant
+  reminders2
+  reminders
+  auth2db
+  authdb
+  ideal_city
+  servinga
+  solfeo
+  ticket_manager
+  travelsearch
+)
+
 ensure_yq() {
   if ! command -v yq >/dev/null 2>&1; then
     echo "ERROR: 'yq' (https://github.com/mikefarah/yq) is required." >&2
@@ -49,6 +65,12 @@ sites_with_db() {
     (.sites + (.workers // []))[] | select(.db) |
     [ .id, .db.db_var, .db.user_var, .db.password_var ] | @tsv
   ' "$SITES_YAML"
+}
+
+expected_application_database_count() {
+  local manifest_count
+  manifest_count=$(sites_with_db | awk 'END { print NR + 0 }')
+  printf '%s\n' "$((manifest_count + ${#NON_MANIFEST_DATABASES[@]}))"
 }
 
 # Newline-separated unique service names across all sites and workers.

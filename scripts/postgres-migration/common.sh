@@ -11,6 +11,9 @@ BASE_COMPOSE_FILE="$ROOT_DIR/docker-compose.yaml"
 MIGRATION_COMPOSE_FILE="$ROOT_DIR/compose.postgres-migration.yaml"
 LOCK_DIR="/tmp/web-folders-postgres-migration.lock"
 
+# shellcheck source=../sites-lib.sh
+. "$ROOT_DIR/scripts/sites-lib.sh"
+
 cd "$ROOT_DIR"
 
 if docker compose version >/dev/null 2>&1; then

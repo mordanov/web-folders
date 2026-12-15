@@ -6,7 +6,7 @@
 # Site list is read from /etc/web-folders/sites.yaml (bind-mounted by compose).
 set -eu
 
-DB_HOST="recipes-db"
+DB_HOST="${DB_HOST:-recipes-db}"
 DB_PORT="5432"
 ADMIN_DB="${RECIPES_POSTGRES_DB:-recipes}"
 ADMIN_USER="${RECIPES_POSTGRES_USER:-recipes_user}"

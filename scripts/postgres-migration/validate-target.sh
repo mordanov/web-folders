@@ -15,9 +15,10 @@ if [ -z "$timestamp" ]; then
 fi
 validate_timestamp "$timestamp"
 validate_manifest
+expected_database_count="$(expected_application_database_count)"
 
 if [ "${PLAN_ONLY:-0}" = 1 ]; then
-  echo "PLAN target database count=24"
+  echo "PLAN target database count=$expected_database_count"
   while IFS=$'\t' read -r -u 3 \
     source_id container admin_role admin_database source_database \
     target_database owner action extensions
@@ -93,8 +94,8 @@ WHERE datallowconn
   AND datname <> 'postgres';
 "
 )"
-if [ "$database_count" != 24 ]; then
-  echo "expected 24 application databases, found $database_count" >&2
+if [ "$database_count" != "$expected_database_count" ]; then
+  echo "expected $expected_database_count application databases, found $database_count" >&2
   exit 1
 fi
 

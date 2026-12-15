@@ -10,6 +10,7 @@ RESTORE_ALL = ROOT / "scripts" / "postgres-migration" / "restore-all.sh"
 VALIDATE_TARGET = ROOT / "scripts" / "postgres-migration" / "validate-target.sh"
 CUTOVER = ROOT / "scripts" / "postgres-migration" / "cutover.sh"
 ROLLBACK = ROOT / "scripts" / "postgres-migration" / "rollback.sh"
+DEPLOY_ONE_DB = ROOT / "deploy-one-db.sh"
 
 
 def run_plan_only(script: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -129,6 +130,33 @@ def test_restore_plan_covers_exact_target_database_set_and_extensions():
     assert result.stdout.count("PLAN analyze database=") == 24
     assert "web-folders-recipes-reminders2-legacy" not in result.stdout
     assert "PLAN restore database=reminders2" in result.stdout
+
+
+def test_deploy_expected_database_count_tracks_sites_manifest():
+    deploy_script = DEPLOY_ONE_DB.read_text()
+
+    expected_non_manifest_databases = {
+        "recipes",
+        "assistant",
+        "reminders2",
+        "reminders",
+        "auth2db",
+        "authdb",
+        "ideal_city",
+        "servinga",
+        "solfeo",
+        "ticket_manager",
+        "travelsearch",
+    }
+    assert expected_non_manifest_databases.issubset(
+        set(deploy_script.split("NON_MANIFEST_DATABASES=(")[1].split(")", 1)[0].split())
+    )
+    assert "sites_with_db | awk 'END { print NR + 0 }'" in deploy_script
+    assert "+ ${#NON_MANIFEST_DATABASES[@]}" in deploy_script
+    assert 'if [ "$database_count" != "$expected_database_count" ]; then' in (
+        deploy_script
+    )
+    assert 'if [ "$database_count" != "24" ]; then' not in deploy_script
 
 
 def test_target_validation_plan_checks_every_database_and_special_extensions():

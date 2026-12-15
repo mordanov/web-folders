@@ -137,6 +137,18 @@ def test_file_uploader_bot_uses_shared_database_topology():
             services[service]["environment"]
         )
 
+    compose_text = COMPOSE_FILE.read_text()
+    required_password = (
+        "${FILE_UPLOADER_BOT_POSTGRES_PASSWORD:"
+        "?FILE_UPLOADER_BOT_POSTGRES_PASSWORD is required}"
+    )
+    assert compose_text.count(required_password) == 3
+    assert (
+        "${FILE_UPLOADER_BOT_POSTGRES_PASSWORD:"
+        "-change-me-file-uploader-bot-db}"
+        not in compose_text
+    )
+
 
 def test_file_uploader_bot_receives_gmail_deployment_environment():
     uploader = render_compose()["services"]["file-uploader-bot"]["environment"]

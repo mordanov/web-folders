@@ -38,3 +38,4 @@ def test_workflow_supplies_telegram_api_placeholders_for_compose_validation():
 
     assert "FILE_UPLOADER_BOT_TELEGRAM_API_ID" in workflow
     assert "FILE_UPLOADER_BOT_TELEGRAM_API_HASH" in workflow
+    assert "FILE_UPLOADER_BOT_POSTGRES_PASSWORD" in workflow

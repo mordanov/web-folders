@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -12,6 +13,7 @@ CUTOVER = ROOT / "scripts" / "postgres-migration" / "cutover.sh"
 ROLLBACK = ROOT / "scripts" / "postgres-migration" / "rollback.sh"
 DEPLOY_ONE_DB = ROOT / "deploy-one-db.sh"
 SITES_LIB = ROOT / "scripts" / "sites-lib.sh"
+SYNC_APP_DB_USERS = ROOT / "scripts" / "sync-app-db-users.sh"
 
 
 def run_plan_only(script: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -247,6 +249,65 @@ def test_rollback_plan_restores_original_container_names_before_clients():
     assert 'DB_HOST="${DB_HOST:-recipes-db}"' in password_sync
     assert "sites.yaml" in password_sync
     assert "volume" not in result.stdout.lower() or "volume deletion forbidden" in result.stdout
+
+
+def test_db_password_sync_quotes_credentials_as_psql_variables():
+    fixture_dir = ROOT / f".pytest-sync-quoting-{os.getpid()}"
+    shutil.rmtree(fixture_dir, ignore_errors=True)
+    fixture_dir.mkdir()
+    try:
+        yq = fixture_dir / "yq"
+        yq.write_text(
+            "#!/bin/sh\n"
+            "printf 'quoted-worker\\tAPP_DB\\tAPP_USER\\tAPP_PASSWORD\\n'\n"
+        )
+        pg_isready = fixture_dir / "pg_isready"
+        pg_isready.write_text("#!/bin/sh\nexit 0\n")
+        psql = fixture_dir / "psql"
+        psql.write_text(
+            "#!/bin/sh\n"
+            "printf 'ARG=%s\\n' \"$@\"\n"
+            "printf '%s\\n' SQL_BEGIN\n"
+            "cat\n"
+        )
+        for command in (yq, pg_isready, psql):
+            command.chmod(0o755)
+
+        environment = os.environ.copy()
+        environment["PATH"] = f"{fixture_dir}:{environment['PATH']}"
+        environment.update(
+            {
+                "SITES_YAML": str(ROOT / "sites.yaml"),
+                "APP_DB": "db'; DROP DATABASE recipes; --",
+                "APP_USER": "user' OR true --",
+                "APP_PASSWORD": "pa'ss'; SELECT pg_sleep(10); --",
+            }
+        )
+        result = subprocess.run(
+            ["/bin/sh", str(SYNC_APP_DB_USERS)],
+            cwd=ROOT,
+            env=environment,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert "ARG=--set=app_db=db'; DROP DATABASE recipes; --" in result.stdout
+        assert "ARG=--set=app_user=user' OR true --" in result.stdout
+        assert (
+            "ARG=--set=app_password=pa'ss'; SELECT pg_sleep(10); --"
+            in result.stdout
+        )
+        sql = result.stdout.split("SQL_BEGIN\n", 1)[1]
+        assert ":'app_db'" in sql
+        assert ":'app_user'" in sql
+        assert ":'app_password'" in sql
+        assert "db'; DROP DATABASE recipes; --" not in sql
+        assert "user' OR true --" not in sql
+        assert "pa'ss'; SELECT pg_sleep(10); --" not in sql
+    finally:
+        shutil.rmtree(fixture_dir, ignore_errors=True)
 
 
 def test_real_cutover_requires_explicit_confirmations_before_docker():

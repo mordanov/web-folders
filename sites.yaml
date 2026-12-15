@@ -280,5 +280,9 @@ workers:
     compose_services: [flying-search-bot]
 
   - id: file-uploader-bot
+    db:
+      db_var: FILE_UPLOADER_BOT_POSTGRES_DB
+      user_var: FILE_UPLOADER_BOT_POSTGRES_USER
+      password_var: FILE_UPLOADER_BOT_POSTGRES_PASSWORD
     compose_services: [file-uploader-bot]
 

@@ -946,6 +946,7 @@ services:
     environment:
       TELEGRAM_API_ID: ${FILE_UPLOADER_BOT_TELEGRAM_API_ID:?FILE_UPLOADER_BOT_TELEGRAM_API_ID is required}
       TELEGRAM_API_HASH: ${FILE_UPLOADER_BOT_TELEGRAM_API_HASH:?FILE_UPLOADER_BOT_TELEGRAM_API_HASH is required}
+      TELEGRAM_LOCAL: "1"
     volumes:
       - telegram_bot_api_data:/var/lib/telegram-bot-api
 
@@ -981,6 +982,8 @@ services:
       GMAIL_MCP_ENABLED: ${FILE_UPLOADER_BOT_GMAIL_MCP_ENABLED:-true}
       GMAIL_MCP_SERVER_URL: ${FILE_UPLOADER_BOT_GMAIL_MCP_SERVER_URL:-https://gmailmcp.googleapis.com/mcp/v1}
       EMAIL_SOURCE_LANGUAGE: ${FILE_UPLOADER_BOT_EMAIL_SOURCE_LANGUAGE:-es}
+    volumes:
+      - telegram_bot_api_data:/var/lib/telegram-bot-api:ro
 
   verdecora-bot:
     image: ghcr.io/mordanov/verdecora-bot:latest

@@ -497,6 +497,9 @@ services:
       LOG_LEVEL: ${ARCHIVE_LOG_LEVEL:-INFO}
       SORTOUT_API_KEY: ${ARCHIVE_SORTOUT_API_KEY:-}
       SORTOUT_USER_ID: ${ARCHIVE_SORTOUT_USER_ID:-1}
+      BUNDLE_API_KEY: ${ARCHIVE_BUNDLE_API_KEY:-}
+      BUNDLE_USER_ID: ${ARCHIVE_BUNDLE_USER_ID:-1}
+      BUNDLE_PARENT_FOLDER_ID: ${ARCHIVE_BUNDLE_PARENT_FOLDER_ID:-1}
     volumes:
       - archive_thumbnails_data:/app/data/thumbnails
     expose:

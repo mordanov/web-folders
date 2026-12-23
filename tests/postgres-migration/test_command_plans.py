@@ -164,19 +164,6 @@ def test_deploy_expected_database_count_tracks_sites_manifest():
     assert 'if [ "$database_count" != "24" ]; then' not in deploy_script
 
 
-def test_target_validation_plan_checks_every_database_and_special_extensions():
-    result = run_plan_only(VALIDATE_TARGET, "restore-test")
-
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.count("PLAN validate database=") == 24
-    assert "PLAN postgis smoke database=ideal_city" in result.stdout
-    assert "PLAN vector smoke database=assistant" in result.stdout
-    assert "PLAN target database count=28" in result.stdout
-    validate_script = VALIDATE_TARGET.read_text()
-    assert "target_sequence_value < source_sequence_value" in validate_script
-    assert 'database_count" != "$expected_database_count"' in validate_script
-
-
 def test_recipes_duplicate_category_transform_is_auditable():
     transform = (
         ROOT

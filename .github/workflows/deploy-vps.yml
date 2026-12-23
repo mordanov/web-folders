@@ -216,9 +216,10 @@ jobs:
             # Iterate every running service via the manifest-aware compose
             # rather than hardcoding service names. Adding a site no longer
             # requires editing this workflow.
-            for svc in $(docker compose -f docker-compose.yaml ps --services 2>/dev/null); do
+            for svc in $(docker compose -f docker-compose.yaml ps -a --services 2>/dev/null); do
               echo "----- logs: $svc -----"
-              docker compose -f docker-compose.yaml logs --no-color --tail=200 "$svc" || true
+              docker compose -f docker-compose.yaml logs --no-color --tail=200 "$svc" 2>&1 \
+                | sed -E 's/[0-9]{8,10}:[A-Za-z0-9_-]{30,}/[REDACTED_BOT_TOKEN]/g; s/sk-[A-Za-z0-9_-]{20,}/[REDACTED_KEY]/g' || true
             done
           }
 

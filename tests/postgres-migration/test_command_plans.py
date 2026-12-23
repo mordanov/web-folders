@@ -171,7 +171,7 @@ def test_target_validation_plan_checks_every_database_and_special_extensions():
     assert result.stdout.count("PLAN validate database=") == 24
     assert "PLAN postgis smoke database=ideal_city" in result.stdout
     assert "PLAN vector smoke database=assistant" in result.stdout
-    assert "PLAN target database count=25" in result.stdout
+    assert "PLAN target database count=27" in result.stdout
     validate_script = VALIDATE_TARGET.read_text()
     assert "target_sequence_value < source_sequence_value" in validate_script
     assert 'database_count" != "$expected_database_count"' in validate_script

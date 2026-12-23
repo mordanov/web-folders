@@ -60,6 +60,20 @@ Append a new entry to the `sites:` list. Choose a `priority` value that is highe
 
 `compose_services` is used by `deploy-one-db.sh` and CI debug dumps. List every Docker Compose service name that belongs to this app.
 
+### Application without a public domain (worker)
+
+A bot, a worker or an internal API with no domain goes under `workers:` instead of `sites:`. Use the same `id`, `db` and `compose_services` fields. Do **not** add a `domain` block, nginx templates, `nginx.environment` variables or `nginx.depends_on` entries. Skip steps 2, 3d and 8 for such an application. `db-password-sync` and the deploy scripts read `workers:` in the same way as `sites:`.
+
+```yaml
+workers:
+  - id: <APP_ID>
+    db:
+      db_var: <APP_PREFIX>_POSTGRES_DB
+      user_var: <APP_PREFIX>_POSTGRES_USER
+      password_var: <APP_PREFIX>_POSTGRES_PASSWORD
+    compose_services: [<APP_ID>-migrate, <APP_ID>, <APP_ID>-bot]
+```
+
 ---
 
 ## 2. Create three nginx templates
@@ -175,8 +189,10 @@ Append to the `recipes-db` service `environment:` block, immediately before the 
 ```yaml
       <APP_PREFIX>_POSTGRES_DB: ${<APP_PREFIX>_POSTGRES_DB:-<db_name>}
       <APP_PREFIX>_POSTGRES_USER: ${<APP_PREFIX>_POSTGRES_USER:-<db_user>}
-      <APP_PREFIX>_POSTGRES_PASSWORD: ${<APP_PREFIX>_POSTGRES_PASSWORD:-change-me-<APP_ID>-db}
+      <APP_PREFIX>_POSTGRES_PASSWORD: ${<APP_PREFIX>_POSTGRES_PASSWORD:?<APP_PREFIX>_POSTGRES_PASSWORD is required}
 ```
+
+The database name and user may have defaults. The password never has a default: a missing value must stop `docker compose`, so the pipeline fails instead of creating a role with a guessable password.
 
 ### 3b. Add the same vars to `db-password-sync`
 
@@ -184,7 +200,7 @@ The `db-password-sync` container reads these at every `compose up` to create/upd
 
 ### 3c. Add service definitions
 
-Add the new services after the last existing application's services, before `pgview:`. Follow this structure:
+Add the new services to the `services:` block. Follow this structure:
 
 **If the app needs Redis**, add a dedicated Redis service first:
 
@@ -208,7 +224,7 @@ Add the new services after the last existing application's services, before `pgv
     image: ghcr.io/mordanov/<APP_ID>-backend:latest
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+asyncpg://${<APP_PREFIX>_POSTGRES_USER:-<db_user>}:${<APP_PREFIX>_POSTGRES_PASSWORD:-change-me-<APP_ID>-db}@recipes-db:5432/${<APP_PREFIX>_POSTGRES_DB:-<db_name>}
+      DATABASE_URL: postgresql+asyncpg://${<APP_PREFIX>_POSTGRES_USER:-<db_user>}:${<APP_PREFIX>_POSTGRES_PASSWORD:?<APP_PREFIX>_POSTGRES_PASSWORD is required}@recipes-db:5432/${<APP_PREFIX>_POSTGRES_DB:-<db_name>}
       REDIS_URL: redis://<APP_ID>-redis:6379/0   # omit if no Redis
       JWT_SECRET: ${<APP_PREFIX>_JWT_SECRET:?<APP_PREFIX>_JWT_SECRET is required}
       # ... all other backend env vars from the app's .env.example ...
@@ -267,7 +283,12 @@ For every `:?` variable you added in step 3c, append a placeholder line to the `
           <APP_PREFIX>_SOME_API_KEY="${<APP_PREFIX>_SOME_API_KEY:-placeholder-<APP_ID>-some-api-key}" \
 ```
 
-**Rule:** every `${VAR:?...}` in docker-compose.yaml needs exactly one `VAR="${VAR:-placeholder-...}" \` line in the CI `validate-config` step. Use `:?` only for values that are genuinely mandatory at runtime (secrets, API keys). Use `:-` with a safe default for optional or environment-selectable vars.
+**Rules:**
+
+- Every secret and every password uses `${VAR:?VAR is required}` and has **no default value**. This includes database passwords, JWT secrets, API keys, tokens and S3 keys. A missing value must make the pipeline fail.
+- Use `:-` with a safe default only for non-secret values (database name, database user, log level, feature toggles).
+- Every `${VAR:?...}` in docker-compose.yaml needs exactly one `VAR="${VAR:-placeholder-...}" \` line in the CI `validate-config` step. The placeholder exists only in CI. Never copy it to the VPS `.env`.
+- `docker compose` checks `:?` for the whole file. A missing value on the VPS breaks every application, so fill the VPS `.env` (step 5) before the change reaches the VPS.
 
 ---
 
@@ -294,7 +315,7 @@ Add to `nginx.depends_on:`:
 
 File: `web-folders/.env.example`
 
-Add a block at the end, before the `pgview` section. Follow the same layout as every other app block:
+Add a block to the file. Follow the same layout as every other app block. Secrets and passwords stay empty in `.env.example`:
 
 ```dotenv
 # --- <APP_ID> ---
@@ -304,11 +325,11 @@ Add a block at the end, before the `pgview` section. Follow the same layout as e
 # Database
 <APP_PREFIX>_POSTGRES_DB=<db_name>
 <APP_PREFIX>_POSTGRES_USER=<db_user>
-<APP_PREFIX>_POSTGRES_PASSWORD=change-me-<APP_ID>-db
+<APP_PREFIX>_POSTGRES_PASSWORD=          # required, no default. Generate with: openssl rand -hex 16
 
 # JWT
 # Generate with: python -c "import secrets; print(secrets.token_hex(32))"
-<APP_PREFIX>_JWT_SECRET=change-me-<APP_ID>-jwt-secret
+<APP_PREFIX>_JWT_SECRET=                 # required, no default
 
 # ... all other vars from the app's own .env.example, prefixed with <APP_PREFIX>_ ...
 
@@ -354,6 +375,27 @@ Copy the closest existing template (e.g. `google-timeline.yml`) and adapt it. Ke
 - Update the `docker compose pull` and `docker compose up -d --no-deps` service list in the deploy step
 - If the frontend needs VITE_ build args baked in at build time, add them as `build-args:` and source them from `${{ secrets.VARNAME }}` or `${{ vars.VARNAME }}`
 - The secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` are already set on all repos — do not add them
+
+### Application with its own pipeline (image tag instead of `:latest`)
+
+An application can have its own `ci-cd.yml` that deploys one commit at a time. It pushes `ghcr.io/mordanov/<APP_ID>:sha-<commit>` and runs a deploy script over SSH. This pipeline needs six secrets: `VPS_HOST`, `VPS_USER`, `VPS_PORT` (optional), `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` and `VPS_WEB_FOLDERS_DIR`. In this case:
+
+- The compose services use `image: ghcr.io/mordanov/<APP_ID>:${<APP_PREFIX>_IMAGE_TAG:?set <APP_PREFIX>_IMAGE_TAG}` instead of `:latest`. The deploy script writes the tag to the VPS `.env`.
+- A one-shot `<APP_ID>-migrate` service runs `alembic upgrade head`. The application and the bot wait for it with `service_completed_successfully`.
+- The first deploy fails with `no such service` until the services exist in the VPS `docker-compose.yaml`. Merge and pull the infra change first.
+- Skip the template copy above. Add a row to `ci-workflow-templates/README.md` only if you also add a template.
+
+### Application with several images and services
+
+Some applications ship more than one image (for example a backend image and a static frontend image) and several services (a one-shot migrate job, a helper server). Add every service to `docker-compose.yaml` and to `compose_services` in `sites.yaml`. Then follow these rules:
+
+- Use ONE `<APP_PREFIX>_IMAGE_TAG` for all images of the application. The pipeline pushes every image with the same `sha-<commit>` tag.
+- The pipeline passes all services to the deploy script in start order: migrate job, helper services, backend, then the service nginx points at.
+- Point the nginx upstreams at the service names of this compose file, not at the names in the application's own compose file. When the frontend image has its own proxy rules, route `/api/` to the backend directly in the three templates.
+- Do not add the application's own PostgreSQL service. Use `recipes-db` and the `<APP_PREFIX>_POSTGRES_*` variables.
+- A helper service without authentication is reachable by all applications on the shared network. Allow this only for public data.
+- Use a kebab-case `id` in `sites.yaml`. The template file names must start with the same `id`.
+- Example: `epam-chatbot` (services `epam-chatbot`, `epam-chatbot-migrate`, `epam-chatbot-news-mcp`, `epam-chatbot-frontend`).
 
 Add the new row to the table in `ci-workflow-templates/README.md`.
 
@@ -545,8 +587,9 @@ docker compose exec nginx nginx -t
 - [ ] `nginx/templates/<APP_ID>-http.conf.template` — created
 - [ ] `nginx/templates/<APP_ID>-http-redirect.conf.template` — created
 - [ ] `nginx/templates/<APP_ID>-https.conf.template` — created
-- [ ] `docker-compose.yaml` — Postgres vars added to `recipes-db` and `db-password-sync`
+- [ ] `docker-compose.yaml` — Postgres vars added to `recipes-db` and `db-password-sync` (no default for the password)
 - [ ] `docker-compose.yaml` — service definitions added
+- [ ] No secret or password has a default value (`:?` only)
 - [ ] `.github/workflows/deploy-vps.yml` — CI placeholder lines added for all `:?` variables
 - [ ] `docker-compose.yaml` — domain vars added to `nginx.environment`
 - [ ] `docker-compose.yaml` — services added to `nginx.depends_on`

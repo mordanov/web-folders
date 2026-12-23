@@ -158,6 +158,17 @@ jobs:
           FILE_UPLOADER_BOT_POSTGRES_PASSWORD="${FILE_UPLOADER_BOT_POSTGRES_PASSWORD:-placeholder-file-uploader-bot-db-password}" \
           ASSISTANT_POSTGRES_PASSWORD="${ASSISTANT_POSTGRES_PASSWORD:-placeholder-assistant-db-password}" \
           ASSISTANT_IMAGE="${ASSISTANT_IMAGE:-ghcr.io/mordanov/miveralta-assistant-backend:placeholder}" \
+          COUNTRIES_ASSISTANT_IMAGE_TAG="${COUNTRIES_ASSISTANT_IMAGE_TAG:-sha-placeholder}" \
+          COUNTRIES_ASSISTANT_POSTGRES_PASSWORD="${COUNTRIES_ASSISTANT_POSTGRES_PASSWORD:-placeholder-countries-assistant-db-password}" \
+          COUNTRIES_ASSISTANT_SECRET_KEY="${COUNTRIES_ASSISTANT_SECRET_KEY:-placeholder-countries-assistant-secret-key-0123456789}" \
+          COUNTRIES_ASSISTANT_PLANNER_API_KEY="${COUNTRIES_ASSISTANT_PLANNER_API_KEY:-placeholder-countries-assistant-planner-key}" \
+          COUNTRIES_ASSISTANT_ARCHIVE_BUNDLE_API_KEY="${COUNTRIES_ASSISTANT_ARCHIVE_BUNDLE_API_KEY:-placeholder-countries-assistant-archive-key}" \
+          COUNTRIES_ASSISTANT_TELEGRAM_BOT_TOKEN="${COUNTRIES_ASSISTANT_TELEGRAM_BOT_TOKEN:-placeholder-countries-assistant-bot-token}" \
+          COUNTRIES_ASSISTANT_TELEGRAM_ALLOWED_USER_ID="${COUNTRIES_ASSISTANT_TELEGRAM_ALLOWED_USER_ID:-1}" \
+          EPAM_CHATBOT_IMAGE_TAG="${EPAM_CHATBOT_IMAGE_TAG:-sha-placeholder}" \
+          EPAM_CHATBOT_POSTGRES_PASSWORD="${EPAM_CHATBOT_POSTGRES_PASSWORD:-placeholder-epam-chatbot-db-password}" \
+          EPAM_CHATBOT_OPENAI_API_KEY="${EPAM_CHATBOT_OPENAI_API_KEY:-placeholder-epam-chatbot-openai-key}" \
+          EPAM_CHATBOT_OPENAI_MODEL="${EPAM_CHATBOT_OPENAI_MODEL:-placeholder-epam-chatbot-model}" \
           docker compose -f docker-compose.yaml config --format json \
             | python3 -c '
           import json, sys

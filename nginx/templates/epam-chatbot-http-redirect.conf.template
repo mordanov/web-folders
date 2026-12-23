@@ -1,0 +1,14 @@
+# Used after the certificate exists: redirect everything except the ACME challenge.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${EPAM_CHATBOT_SERVER_NAMES};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}

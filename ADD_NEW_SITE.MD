@@ -74,7 +74,7 @@ NEWSITE_SERVER_NAMES=newsite.example.com www.newsite.example.com
 # Если есть db: блок в манифесте — добавить ещё:
 NEWSITE_POSTGRES_DB=newsite
 NEWSITE_POSTGRES_USER=newsite_user
-NEWSITE_POSTGRES_PASSWORD=change-me-newsite-db
+NEWSITE_POSTGRES_PASSWORD=          # обязателен, без значения по умолчанию (в compose: ${NEWSITE_POSTGRES_PASSWORD:?...})
 ```
 
 ## 4) `docker-compose.yaml`

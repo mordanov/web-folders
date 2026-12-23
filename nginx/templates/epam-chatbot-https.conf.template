@@ -1,0 +1,46 @@
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${EPAM_CHATBOT_SERVER_NAMES};
+
+    ssl_certificate /etc/letsencrypt/live/${EPAM_CHATBOT_PRIMARY_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${EPAM_CHATBOT_PRIMARY_DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+
+    # Security headers (D-34). The frontend image adds its own CSP for the static files.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    # Dynamic resolution: nginx starts even when a container is down.
+    location /api/ {
+        client_max_body_size 64k;  # per-site limit, the global value is much larger
+        set $epam_chatbot_api http://epam-chatbot:8000;
+        proxy_pass $epam_chatbot_api;
+        include /etc/nginx/snippets/proxy-common.conf;
+        proxy_read_timeout 90s;  # a chat request can run several tool calls
+    }
+
+    location /health/ {
+        access_log off;
+        set $epam_chatbot_health http://epam-chatbot:8000;
+        proxy_pass $epam_chatbot_health;
+        include /etc/nginx/snippets/proxy-common.conf;
+    }
+
+    location / {
+        client_max_body_size 64k;
+        set $epam_chatbot_web http://epam-chatbot-frontend:8080;
+        proxy_pass $epam_chatbot_web;
+        include /etc/nginx/snippets/proxy-common.conf;
+    }
+}

@@ -1,0 +1,31 @@
+# Served until the certificate exists. Keeps the ACME challenge location.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${EPAM_CHATBOT_SERVER_NAMES};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location /api/ {
+        client_max_body_size 64k;
+        set $epam_chatbot_api http://epam-chatbot:8000;
+        proxy_pass $epam_chatbot_api;
+        include /etc/nginx/snippets/proxy-common.conf;
+        proxy_read_timeout 90s;
+    }
+
+    location /health/ {
+        set $epam_chatbot_health http://epam-chatbot:8000;
+        proxy_pass $epam_chatbot_health;
+        include /etc/nginx/snippets/proxy-common.conf;
+    }
+
+    location / {
+        client_max_body_size 64k;
+        set $epam_chatbot_web http://epam-chatbot-frontend:8080;
+        proxy_pass $epam_chatbot_web;
+        include /etc/nginx/snippets/proxy-common.conf;
+    }
+}

@@ -51,6 +51,12 @@ services:
       MATH_RACERS_POSTGRES_DB: ${MATH_RACERS_POSTGRES_DB:-mathracers}
       MATH_RACERS_POSTGRES_USER: ${MATH_RACERS_POSTGRES_USER:-mathracers_user}
       MATH_RACERS_POSTGRES_PASSWORD: ${MATH_RACERS_POSTGRES_PASSWORD:-change-me-math-racers-db}
+      COUNTRIES_ASSISTANT_POSTGRES_DB: ${COUNTRIES_ASSISTANT_POSTGRES_DB:-countries_assistant}
+      COUNTRIES_ASSISTANT_POSTGRES_USER: ${COUNTRIES_ASSISTANT_POSTGRES_USER:-countries_assistant_user}
+      COUNTRIES_ASSISTANT_POSTGRES_PASSWORD: ${COUNTRIES_ASSISTANT_POSTGRES_PASSWORD:?COUNTRIES_ASSISTANT_POSTGRES_PASSWORD is required}
+      EPAM_CHATBOT_POSTGRES_DB: ${EPAM_CHATBOT_POSTGRES_DB:-agentic_ai_chatbot}
+      EPAM_CHATBOT_POSTGRES_USER: ${EPAM_CHATBOT_POSTGRES_USER:-agentic_ai_chatbot}
+      EPAM_CHATBOT_POSTGRES_PASSWORD: ${EPAM_CHATBOT_POSTGRES_PASSWORD:?EPAM_CHATBOT_POSTGRES_PASSWORD is required}
     volumes:
       - shared_postgres_data:/var/lib/postgresql
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
@@ -117,6 +123,12 @@ services:
       MATH_RACERS_POSTGRES_DB: ${MATH_RACERS_POSTGRES_DB:-mathracers}
       MATH_RACERS_POSTGRES_USER: ${MATH_RACERS_POSTGRES_USER:-mathracers_user}
       MATH_RACERS_POSTGRES_PASSWORD: ${MATH_RACERS_POSTGRES_PASSWORD:-change-me-math-racers-db}
+      COUNTRIES_ASSISTANT_POSTGRES_DB: ${COUNTRIES_ASSISTANT_POSTGRES_DB:-countries_assistant}
+      COUNTRIES_ASSISTANT_POSTGRES_USER: ${COUNTRIES_ASSISTANT_POSTGRES_USER:-countries_assistant_user}
+      COUNTRIES_ASSISTANT_POSTGRES_PASSWORD: ${COUNTRIES_ASSISTANT_POSTGRES_PASSWORD:?COUNTRIES_ASSISTANT_POSTGRES_PASSWORD is required}
+      EPAM_CHATBOT_POSTGRES_DB: ${EPAM_CHATBOT_POSTGRES_DB:-agentic_ai_chatbot}
+      EPAM_CHATBOT_POSTGRES_USER: ${EPAM_CHATBOT_POSTGRES_USER:-agentic_ai_chatbot}
+      EPAM_CHATBOT_POSTGRES_PASSWORD: ${EPAM_CHATBOT_POSTGRES_PASSWORD:?EPAM_CHATBOT_POSTGRES_PASSWORD is required}
     volumes:
       - ./scripts/sync-app-db-users.sh:/usr/local/bin/sync-app-db-users.sh:ro
       - ./sites.yaml:/etc/web-folders/sites.yaml:ro
@@ -298,6 +310,8 @@ services:
       ASSISTANT_SERVER_NAMES: ${ASSISTANT_SERVER_NAMES:-assistant.miveralta.ru}
       ENGYM_PRIMARY_DOMAIN: ${ENGYM_PRIMARY_DOMAIN:-engym.miveralta.ru}
       ENGYM_SERVER_NAMES: ${ENGYM_SERVER_NAMES:-engym.miveralta.ru}
+      EPAM_CHATBOT_PRIMARY_DOMAIN: ${EPAM_CHATBOT_PRIMARY_DOMAIN:-agentic-ai-epam-chatbot.miveralta.ru}
+      EPAM_CHATBOT_SERVER_NAMES: ${EPAM_CHATBOT_SERVER_NAMES:-agentic-ai-epam-chatbot.miveralta.ru}
       REMINDERS2_AUTH_USER_1_USERNAME: ${REMINDERS2_AUTH_USER_1_USERNAME:?REMINDERS2_AUTH_USER_1_USERNAME is required}
       REMINDERS2_AUTH_USER_1_PASSWORD: ${REMINDERS2_AUTH_USER_1_PASSWORD:?REMINDERS2_AUTH_USER_1_PASSWORD is required}
       REMINDERS2_AUTH_USER_2_USERNAME: ${REMINDERS2_AUTH_USER_2_USERNAME:?REMINDERS2_AUTH_USER_2_USERNAME is required}
@@ -346,6 +360,8 @@ services:
       - cooking-course
       - fitstars-course
       - engym-gateway
+      - epam-chatbot
+      - epam-chatbot-frontend
 
   certbot:
     image: certbot/certbot:latest
@@ -934,6 +950,83 @@ services:
     expose:
       - "8000"
 
+  # ── countries-assistant (lessons API + Telegram bot, no public domain) ──────
+  countries-assistant:
+    image: ghcr.io/mordanov/countries-assistant:${COUNTRIES_ASSISTANT_IMAGE_TAG:?set COUNTRIES_ASSISTANT_IMAGE_TAG}
+    restart: unless-stopped
+    environment: &countries_assistant_env
+      ENVIRONMENT: production
+      SECRET_KEY: ${COUNTRIES_ASSISTANT_SECRET_KEY:?set COUNTRIES_ASSISTANT_SECRET_KEY}
+      PLANNER_API_KEY: ${COUNTRIES_ASSISTANT_PLANNER_API_KEY:?set COUNTRIES_ASSISTANT_PLANNER_API_KEY}
+      ARCHIVE_BUNDLE_API_KEY: ${COUNTRIES_ASSISTANT_ARCHIVE_BUNDLE_API_KEY:?set COUNTRIES_ASSISTANT_ARCHIVE_BUNDLE_API_KEY}
+      DATABASE_URL: postgresql+asyncpg://${COUNTRIES_ASSISTANT_POSTGRES_USER:-countries_assistant_user}:${COUNTRIES_ASSISTANT_POSTGRES_PASSWORD:?COUNTRIES_ASSISTANT_POSTGRES_PASSWORD is required}@recipes-db:5432/${COUNTRIES_ASSISTANT_POSTGRES_DB:-countries_assistant}
+    expose:
+      - "8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    depends_on:
+      recipes-db:
+        condition: service_healthy
+      db-password-sync:
+        condition: service_completed_successfully
+      countries-assistant-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  countries-assistant-migrate:
+    image: ghcr.io/mordanov/countries-assistant:${COUNTRIES_ASSISTANT_IMAGE_TAG:?set COUNTRIES_ASSISTANT_IMAGE_TAG}
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    environment: *countries_assistant_env
+    depends_on:
+      recipes-db:
+        condition: service_healthy
+      db-password-sync:
+        condition: service_completed_successfully
+
+  countries-assistant-bot:
+    image: ghcr.io/mordanov/countries-assistant:${COUNTRIES_ASSISTANT_IMAGE_TAG:?set COUNTRIES_ASSISTANT_IMAGE_TAG}
+    command: ["python", "-m", "app.bot"]
+    restart: unless-stopped
+    environment:
+      <<: *countries_assistant_env
+      TELEGRAM_BOT_TOKEN: ${COUNTRIES_ASSISTANT_TELEGRAM_BOT_TOKEN:?set COUNTRIES_ASSISTANT_TELEGRAM_BOT_TOKEN}
+      TELEGRAM_ALLOWED_USER_ID: ${COUNTRIES_ASSISTANT_TELEGRAM_ALLOWED_USER_ID:?set COUNTRIES_ASSISTANT_TELEGRAM_ALLOWED_USER_ID}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    depends_on:
+      recipes-db:
+        condition: service_healthy
+      countries-assistant-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/bot-heartbeat') > 120)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
   pgview:
     image: sosedoff/pgweb
     restart: unless-stopped
@@ -973,7 +1066,7 @@ services:
       TG_LOCAL_SERVER: http://telegram-bot-api:8081
       DATABASE_URL: postgresql+asyncpg://${FILE_UPLOADER_BOT_POSTGRES_USER:-file_uploader_bot_user}:${FILE_UPLOADER_BOT_POSTGRES_PASSWORD:?FILE_UPLOADER_BOT_POSTGRES_PASSWORD is required}@recipes-db:5432/${FILE_UPLOADER_BOT_POSTGRES_DB:-file_uploader_bot}
       GMAIL_ENABLED: ${FILE_UPLOADER_BOT_GMAIL_ENABLED:-false}
-      GMAIL_ACCOUNTS: ${FILE_UPLOADER_BOT_GMAIL_ACCOUNTS:-vera,taisia}
+      GMAIL_ACCOUNTS: ${FILE_UPLOADER_BOT_GMAIL_ACCOUNT1.S:-vera,taisia}
       GMAIL_CLIENT_ID: ${FILE_UPLOADER_BOT_GMAIL_CLIENT_ID:-}
       GMAIL_CLIENT_SECRET: ${FILE_UPLOADER_BOT_GMAIL_CLIENT_SECRET:-}
       GMAIL_VERA_EMAIL: ${FILE_UPLOADER_BOT_GMAIL_VERA_EMAIL:-}
@@ -1116,6 +1209,110 @@ services:
       - architecture_signals_data:/data
     environment:
       SIGNAL_DATABASE_PATH: /data/signals.db
+
+  # ── agentic-ai-epam-chatbot (weather and news agent; own pipeline, sha tags) ──
+  # Two images: agentic-ai-epam-chatbot (app, migrate, news-mcp) and ...-frontend.
+  epam-chatbot:
+    image: ghcr.io/mordanov/agentic-ai-epam-chatbot:${EPAM_CHATBOT_IMAGE_TAG:?set EPAM_CHATBOT_IMAGE_TAG}
+    restart: unless-stopped
+    environment: &epam_chatbot_env
+      ENVIRONMENT: production
+      LOG_LEVEL: INFO
+      OPENAI_API_KEY: ${EPAM_CHATBOT_OPENAI_API_KEY:?set EPAM_CHATBOT_OPENAI_API_KEY}
+      OPENAI_MODEL: ${EPAM_CHATBOT_OPENAI_MODEL:?set EPAM_CHATBOT_OPENAI_MODEL}
+      POSTGRES_HOST: recipes-db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${EPAM_CHATBOT_POSTGRES_DB:-agentic_ai_chatbot}
+      POSTGRES_USER: ${EPAM_CHATBOT_POSTGRES_USER:-agentic_ai_chatbot}
+      POSTGRES_PASSWORD: ${EPAM_CHATBOT_POSTGRES_PASSWORD:?EPAM_CHATBOT_POSTGRES_PASSWORD is required}
+      WEATHER_MCP_URL: https://open-meteo.caseyjhand.com/mcp
+      NEWS_MCP_URL: http://epam-chatbot-news-mcp:8000/mcp
+      CORS_ORIGINS: "[]"
+    expose:
+      - "8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    depends_on:
+      recipes-db:
+        condition: service_healthy
+      db-password-sync:
+        condition: service_completed_successfully
+      epam-chatbot-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  epam-chatbot-migrate:
+    image: ghcr.io/mordanov/agentic-ai-epam-chatbot:${EPAM_CHATBOT_IMAGE_TAG:?set EPAM_CHATBOT_IMAGE_TAG}
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    environment: *epam_chatbot_env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    depends_on:
+      recipes-db:
+        condition: service_healthy
+      db-password-sync:
+        condition: service_completed_successfully
+
+  # In-repository news MCP server. No authentication; public RSS data only.
+  # Other apps on the shared network can reach it.
+  epam-chatbot-news-mcp:
+    image: ghcr.io/mordanov/agentic-ai-epam-chatbot:${EPAM_CHATBOT_IMAGE_TAG:?set EPAM_CHATBOT_IMAGE_TAG}
+    command: ["python", "-m", "news_mcp", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+    expose:
+      - "8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Static files. nginx routes /api/ and /health/ to epam-chatbot directly.
+  epam-chatbot-frontend:
+    image: ghcr.io/mordanov/agentic-ai-epam-chatbot-frontend:${EPAM_CHATBOT_IMAGE_TAG:?set EPAM_CHATBOT_IMAGE_TAG}
+    restart: unless-stopped
+    expose:
+      - "8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
 
 volumes:
   shared_postgres_data:

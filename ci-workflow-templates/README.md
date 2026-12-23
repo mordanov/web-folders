@@ -69,6 +69,8 @@ Repeat for each repo. Secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` are already 
 Polling-only bots are registered under `workers` in `sites.yaml`. They participate
 in database provisioning and Compose deployment without nginx, DNS, or TLS entries.
 
+An application with its own `ci-cd.yml` (image tag `sha-<commit>`, deploy over SSH) needs no template here. See `documentation/onboarding.md`, step 6.
+
 ## Notes on special cases
 
 ### `family-archive` — replicas

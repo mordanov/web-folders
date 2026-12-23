@@ -272,6 +272,19 @@ sites:
     health_path: /
     compose_services: [engym-gateway, indexes, ai-architecture, cache, harness-signals, architecture-signals]
 
+  - id: epam-chatbot
+    priority: 260
+    cert_label: agentic-ai-epam-chatbot
+    domain:
+      primary_var: EPAM_CHATBOT_PRIMARY_DOMAIN
+      server_names_var: EPAM_CHATBOT_SERVER_NAMES
+    db:
+      db_var: EPAM_CHATBOT_POSTGRES_DB
+      user_var: EPAM_CHATBOT_POSTGRES_USER
+      password_var: EPAM_CHATBOT_POSTGRES_PASSWORD
+    health_path: /health/live
+    compose_services: [epam-chatbot-migrate, epam-chatbot-news-mcp, epam-chatbot, epam-chatbot-frontend]
+
 workers:
   # Solfeo Telegram polling now belongs to the isolated product deployment.
   - id: fuel-weather-bot
@@ -294,4 +307,11 @@ workers:
       user_var: FILE_UPLOADER_BOT_POSTGRES_USER
       password_var: FILE_UPLOADER_BOT_POSTGRES_PASSWORD
     compose_services: [file-uploader-bot]
+
+  - id: countries-assistant
+    db:
+      db_var: COUNTRIES_ASSISTANT_POSTGRES_DB
+      user_var: COUNTRIES_ASSISTANT_POSTGRES_USER
+      password_var: COUNTRIES_ASSISTANT_POSTGRES_PASSWORD
+    compose_services: [countries-assistant, countries-assistant-migrate, countries-assistant-bot]
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # One-time clone of poetry production (DB + uploads) into poetry staging.
-# Idempotent: does nothing if the staging DB already has tables.
+# Idempotent: does nothing if the staging DB already has poems. Tables without
+# poems (created by the backend's init_db on first start) are replaced.
 # Prerequisite: ./deploy-one-db.sh has created the staging role and database.
 set -euo pipefail
 
@@ -49,8 +50,10 @@ if [ "$exists" != 1 ]; then
   exit 1
 fi
 
-tables=$(apsql -d "$STAGING_DB" -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")
-if [ "$tables" != 0 ]; then
+# The backend creates empty tables + a seed admin on first start (init_db), so
+# "populated" means real content, not just tables.
+poems=$(apsql -d "$STAGING_DB" -c "SELECT CASE WHEN to_regclass('public.poems') IS NULL THEN 0 ELSE (SELECT count(*) FROM public.poems) END")
+if [ "$poems" != 0 ]; then
   echo "Staging database '$STAGING_DB' already populated, skipping"
   exit 0
 fi
@@ -77,7 +80,9 @@ compose exec -T recipes-db pg_dump -U "$ADMIN_USER" -d "$PROD_DB" --no-owner --n
 # with SET ROLE to the staging app role; with --no-owner every restored object
 # is then created owned by the app role. Single transaction (-1): all or nothing.
 echo "Restoring into '$STAGING_DB'..."
-{ echo "SET ROLE \"${STAGING_USER}\";"; cat "$DUMP"; } |
+# The schema is recreated first: init_db may already have created tables.
+{ echo "DROP SCHEMA public CASCADE; CREATE SCHEMA public AUTHORIZATION \"${STAGING_USER}\";"
+  echo "SET ROLE \"${STAGING_USER}\";"; cat "$DUMP"; } |
   compose exec -T recipes-db psql -v ON_ERROR_STOP=1 -1 -q -U "$ADMIN_USER" -d "$STAGING_DB" >/dev/null
 
 echo "Copying uploads $PROD_VOL -> $STAGING_VOL..."

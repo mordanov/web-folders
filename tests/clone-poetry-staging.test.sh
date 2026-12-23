@@ -13,7 +13,7 @@ case "$a" in
   *" config"*) printf 'name: web-folders\nvolumes:\n  poetry_uploads_data:\n    name: web-folders_poetry_uploads_data\n  poetry_staging_uploads_data:\n    name: web-folders_poetry_staging_uploads_data\n' ;;
   *pg_dump*) echo "-- dump"; [ "${STUB_DUMP_FAIL:-0}" = 1 ] && { echo "pg_dump: boom" >&2; exit 1; } ;;
   *pg_database*) [ "${STUB_DB_EXISTS:-1}" = 1 ] && echo 1 ;;
-  *information_schema*) echo "${STUB_TABLES:-0}" ;;
+  *to_regclass*) echo "${STUB_TABLES:-0}" ;;
   *psql*) cat >/dev/null ;;
 esac
 exit 0

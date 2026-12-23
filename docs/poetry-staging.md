@@ -58,15 +58,12 @@ Staging-backend на этом этапе стартует с пустой БД �
 ```
 
 - Требует существующую БД staging (шаг 4), иначе завершается с ошибкой.
-- Идемпотентен: если в staging уже есть таблицы в `public`, печатает `already populated, skipping`.
+- Идемпотентен: если в таблице `poems` staging-БД уже есть строки, печатает `already populated, skipping`. Пустые таблицы, которые бэкенд создаёт при первом старте (шаг 4), не считаются данными: схема `public` пересоздаётся и заполняется копией production.
 - Останавливает `poetry-staging-backend` на время копирования, затем запускает снова.
 - Делает `pg_dump` production (только чтение), восстанавливает в одной транзакции и копирует
   том uploads.
 
 Ожидание: `Staging clone complete`.
-Если на шаге 4 backend уже создал таблицы, скрипт напечатает `skipping`; тогда выполнить
-`docker compose exec -T recipes-db psql -U <RECIPES_POSTGRES_USER> -d postgres -c 'DROP DATABASE poetry_staging'`
-только для staging, снова `./deploy-one-db.sh` и затем скрипт клонирования. Production не трогать.
 
 ## 6. Проверка через PR
 

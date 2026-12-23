@@ -53,6 +53,19 @@ sites:
     health_path: /api/health
     compose_services: [poetry-backend]
 
+  - id: poetry-staging
+    priority: 21
+    cert_label: poetry-staging
+    domain:
+      primary_var: POETRY_STAGING_PRIMARY_DOMAIN
+      server_names_var: POETRY_STAGING_SERVER_NAMES
+    db:
+      db_var: POETRY_STAGING_POSTGRES_DB
+      user_var: POETRY_STAGING_POSTGRES_USER
+      password_var: POETRY_STAGING_POSTGRES_PASSWORD
+    health_path: /api/health
+    compose_services: [poetry-staging-backend]
+
   - id: mainpage-404
     priority: 25
     cert_label: mainpage-404

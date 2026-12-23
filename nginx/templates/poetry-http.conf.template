@@ -33,7 +33,7 @@ server {
     }
 
     location / {
-        try_files $uri $uri/ /index.html;
+        try_files /templates/index.html =404;
     }
 
     gzip on;

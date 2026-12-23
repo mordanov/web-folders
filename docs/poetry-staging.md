@@ -27,6 +27,22 @@ POETRY_STAGING_POET_NAME=<как в production>
 `POETRY_STAGING_TAG` задаётся CI из poetry-site (по умолчанию `latest`).
 Проверка: `docker compose config >/dev/null` завершается без ошибок.
 
+## 2a. Чекаут фронтенда для staging (до деплоя web-folders)
+
+nginx отдаёт фронтенд из каталогов рядом с `web-folders`: production из `/home/deploy/poetry-site`,
+staging из `/home/deploy/poetry-site-staging`. CI poetry-site обновляет их сам (`git fetch` и
+`git reset --hard <sha>`): production при push в `main`, staging при каждом PR.
+
+Staging-чекаут нужно создать один раз, **до** деплоя `web-folders` (иначе Docker создаст пустой каталог от root,
+и `git clone` в него не пройдёт):
+
+```
+cd /home/deploy && git clone https://github.com/mordanov/poetry-site.git poetry-site-staging
+```
+
+Ожидание: `/home/deploy/poetry-site-staging/frontend/templates/index.html` существует.
+Production-чекаут `/home/deploy/poetry-site` уже есть. Локальные правки в обоих каталогах будут затёрты при деплое.
+
 ## 3. Сертификат
 
 ```

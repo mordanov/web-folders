@@ -3,7 +3,7 @@ server {
     listen [::]:443 ssl;
     server_name ${POETRY_STAGING_SERVER_NAMES};
 
-    root /srv/poetry-site;
+    root /srv/poetry-site-staging;
     index index.html;
     add_header X-Robots-Tag "noindex" always;
     client_max_body_size 100M;
@@ -16,8 +16,9 @@ server {
     ssl_session_timeout 1d;
 
     location /static/ {
-        expires 7d;
-        add_header Cache-Control "public, immutable";
+        # PR builds change files under the same URL: no long-lived cache on staging
+        add_header Cache-Control "no-cache" always;
+        add_header X-Robots-Tag "noindex" always;
     }
 
     location /api/ {
@@ -37,7 +38,7 @@ server {
     }
 
     location / {
-        try_files $uri $uri/ /index.html;
+        try_files /templates/index.html =404;
     }
 
     gzip on;

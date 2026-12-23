@@ -343,8 +343,12 @@ services:
       REMINDERS2_AUTH_USER_2_PASSWORD: ${REMINDERS2_AUTH_USER_2_PASSWORD:?REMINDERS2_AUTH_USER_2_PASSWORD is required}
       NGINX_CERT_POLL_INTERVAL: ${NGINX_CERT_POLL_INTERVAL:-300}
     volumes:
-      - ../poetry-site/frontend/templates/index.html:/srv/poetry-site/index.html:ro
+      # Directories, not single files: a git update replaces files (new inode) and a
+      # single-file bind mount would keep serving the old one.
+      - ../poetry-site/frontend/templates:/srv/poetry-site/templates:ro
       - ../poetry-site/frontend/static:/srv/poetry-site/static:ro
+      - ../poetry-site-staging/frontend/templates:/srv/poetry-site-staging/templates:ro
+      - ../poetry-site-staging/frontend/static:/srv/poetry-site-staging/static:ro
       - certbot_certs:/etc/letsencrypt:ro
       - certbot_www:/var/www/certbot:ro
       - ./sites.yaml:/etc/web-folders/sites.yaml:ro

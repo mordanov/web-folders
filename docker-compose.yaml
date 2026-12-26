@@ -197,6 +197,9 @@ services:
       ADMIN_PASSWORD: ${POETRY_ADMIN_PASSWORD:-change-me-admin-password}
       UPLOADS_DIR: /app/data/uploads/poems
       POET_NAME: ${POETRY_POET_NAME:-Famous poet}
+      TELEGRAM_BOT_TOKEN: ${POETRY_TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${POETRY_TELEGRAM_CHAT_ID:-}
+      SITE_URL: ${POETRY_SITE_URL:-}
     volumes:
       - poetry_uploads_data:/app/data/uploads
     expose:

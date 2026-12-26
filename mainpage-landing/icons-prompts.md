@@ -29,12 +29,6 @@ Soft 3D render style, slightly clay-like and puffy. Rounded square icon shape wi
 
 ---
 
-### miveralta_smarthome.png — Умный дом
-
-Soft 3D render style, slightly clay-like and puffy. Rounded square icon shape with a medium purple background (#7c5cbf). A house silhouette with a Wi-Fi signal icon on the roof. Inside the house: a glowing light bulb on the left and a gear/cog on the right. All objects are light lavender/white with soft purple shadows and gentle highlights. Warm ambient lighting from the top-left. No text, no labels.
-
----
-
 ### miveralta_news.png — Лента новостей
 
 Soft 3D render style, slightly clay-like and puffy. Rounded square icon shape with a medium purple background (#7c5cbf). A folded newspaper in the center with the word "NEWS" as a headline graphic (styled as a decorative element, not readable text). Two small photo thumbnails below the headline — one showing a house, one showing two cartoon faces. A speech bubble with three dots floats in the upper-right. All objects are light lavender/white with soft purple shadows and gentle highlights. Warm ambient lighting from the top-left. No text, no labels.
@@ -73,6 +67,34 @@ Soft 3D render style, slightly clay-like and puffy. Rounded square icon shape wi
 
 ---
 
-### miveralta_travelsearch.png — Поиск отелей и перелётов
+## To generate (new tiles)
 
-Soft 3D render style, slightly clay-like and puffy. Rounded square icon shape with a medium purple background (#7c5cbf). A large magnifying glass in the center — inside its lens are a small airplane silhouette above and a bed/hotel icon below, suggesting a search for flights and hotels. A small location pin badge sits in the lower-right corner. All objects are light lavender/white with soft purple shadows and gentle highlights. Warm ambient lighting from the top-left. No text, no labels.
+### miveralta_movies.png — Каталог фильмов
+
+Soft 3D render style, slightly clay-like and puffy. Rounded square icon shape with a medium purple background (#7c5cbf). A classic film clapperboard in the center, slightly open. A bucket of popcorn sits in the lower-left and a round film reel overlaps the upper-right. A small play-button triangle badge floats in the lower-right. All objects are light lavender/white with soft purple shadows and gentle highlights. Warm ambient lighting from the top-left. No text, no labels.
+
+---
+
+### miveralta_assistant.png — Семейный ассистент
+
+Soft 3D render style, slightly clay-like and puffy. Rounded square icon shape with a medium purple background (#7c5cbf). A friendly rounded robot-like assistant head in the center with a small antenna and a gentle smile. A speech bubble with three dots floats in the upper-right and a small house with a heart sits in the lower-left. All objects are light lavender/white with soft purple shadows and gentle highlights. Warm ambient lighting from the top-left. No text, no labels.
+
+---
+
+### miveralta_mathracers.png — Математические гонки
+
+Soft 3D render style, slightly clay-like and puffy. Rounded square icon shape with a medium purple background (#7c5cbf). A cute rounded race car in the center, racing forward, with a checkered flag in the upper-right. A plus sign, a multiplication sign and an equals sign float around the car as puffy 3D symbols. All objects are light lavender/white with soft purple shadows and gentle highlights. Warm ambient lighting from the top-left. No text, no labels.
+
+---
+
+### miveralta_solfeo.png — Сольфеджио
+
+Soft 3D render style, slightly clay-like and puffy. Rounded square icon shape with a medium purple background (#7c5cbf). A large treble clef in the center with a short five-line music staff behind it. Two puffy eighth notes float in the upper-right and a small tuning fork sits in the lower-left. All objects are light lavender/white with soft purple shadows and gentle highlights. Warm ambient lighting from the top-left. No text, no labels.
+
+---
+
+### miveralta_fitness.png — Домашние тренировки
+
+Soft 3D render style, slightly clay-like and puffy. Rounded square icon shape with a medium purple background (#7c5cbf). A pair of puffy dumbbells in the center with a yoga mat rolled up behind them. A small stopwatch sits in the lower-right and a tiny heart with a pulse line floats in the upper-left. All objects are light lavender/white with soft purple shadows and gentle highlights. Warm ambient lighting from the top-left. No text, no labels.
+
+---

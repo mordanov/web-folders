@@ -17,7 +17,7 @@ Establish the following facts about the application being decommissioned.
 | DB user | `${APP_PREFIX}_POSTGRES_USER` in `.env` |
 | Redis service | Does the app have a dedicated `<APP_ID>-redis` service? |
 | GHCR image names | `image:` values in `docker-compose.yaml` for this app |
-| Mainpage toggle | `MAINPAGE_ENABLE_<KEY>` in `.env.example` and `mainpage-landing.environment` |
+| Mainpage tile | Entry in `mainpage-landing/static/links.json` |
 
 ---
 
@@ -215,19 +215,11 @@ File: `web-folders/.env.example`
 
 Delete the entire `# --- <APP_ID> ---` section, including all its vars.
 
-Also delete the mainpage toggle line if present:
-```dotenv
-MAINPAGE_ENABLE_<KEY>=1
-```
-
 ---
 
 ## Phase 8 — Update `docker-compose.yaml` — mainpage landing
 
-If the app had a mainpage link, delete from `mainpage-landing.environment:`:
-```yaml
-      MAINPAGE_ENABLE_<KEY>: ...
-```
+If the app had a mainpage tile, delete its entry from `mainpage-landing/static/links.json`.
 
 ---
 

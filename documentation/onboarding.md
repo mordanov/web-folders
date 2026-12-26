@@ -30,7 +30,7 @@ Before touching any file, establish the following facts about the application be
 | Extra locations | Telegram webhook, WebSocket, etc. | `/telegram/webhook` |
 | `proxy_read_timeout` | Long if Playwright/scraping, short otherwise | `200s` / `60s` |
 | Health check path | Used by `deploy-one-db.sh` | `/api/v1/health` |
-| Mainpage link key | Key in `mainpage-landing/start.sh` link map | `TRAVELSEARCH` |
+| Mainpage tile | Entry in `mainpage-landing/static/links.json` (icon, url, labels) | `https://travelsearch.{domain}` |
 | VITE_ build args | Any env vars baked into the frontend at build time | `VITE_API_BASE_URL` |
 | Priority | Integer controlling nginx template render order; pick the next available slot after the highest existing priority | `150` |
 | GHCR image names | `ghcr.io/mordanov/<name>:latest` per service | `ghcr.io/mordanov/travelsearch-backend:latest` |
@@ -340,17 +340,7 @@ Add a block to the file. Follow the same layout as every other app block. Secret
 <APP_PREFIX>_APP_ENV=production
 ```
 
-Also add the mainpage landing toggle if the app has a link on the mainpage:
-
-```dotenv
-MAINPAGE_ENABLE_<MAINPAGE_KEY>=1
-```
-
-And in `docker-compose.yaml`, add the toggle to `mainpage-landing.environment:`:
-
-```yaml
-      MAINPAGE_ENABLE_<MAINPAGE_KEY>: ${MAINPAGE_ENABLE_<MAINPAGE_KEY>:-1}
-```
+If the app has a tile on the main page, append an entry to `mainpage-landing/static/links.json` (see `mainpage-landing/README` section in the root `README.md`).
 
 ---
 

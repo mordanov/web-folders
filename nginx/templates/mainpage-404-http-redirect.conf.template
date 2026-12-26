@@ -12,3 +12,14 @@ server {
     }
 }
 
+
+# Catch-all: any unknown hostname goes to the 404 site instead of the first vhost.
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+
+    location / {
+        return 302 https://${MAINPAGE_404_DOMAIN}/;
+    }
+}

@@ -208,6 +208,9 @@ services:
       AI_PRICE_IMAGE_EACH: ${POETRY_AI_PRICE_IMAGE_EACH:-0.05}
       AI_DAILY_BUDGET_USD: ${POETRY_AI_DAILY_BUDGET_USD:-1.0}
       AI_DAILY_MAX_CALLS: ${POETRY_AI_DAILY_MAX_CALLS:-30}
+      TELEGRAM_BOT_TOKEN: ${POETRY_TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${POETRY_TELEGRAM_CHAT_ID:-}
+      SITE_URL: ${POETRY_SITE_URL:-}
     volumes:
       - poetry_uploads_data:/app/data/uploads
     expose:

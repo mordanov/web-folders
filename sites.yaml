@@ -21,6 +21,8 @@
 #   db                    optional. Site owns its own DB role (created by db-password-sync)
 #   template_vars         optional. Extra secret/runtime vars rendered into nginx templates
 #   health_path           optional. If set, deploy-one-db.sh runs an HTTP health-check
+#   backup_volumes        optional. List of <name>:<compose volume key> that admin-routine can
+#                         back up and restore (key = name under `volumes:` in docker-compose.yaml).
 #   compose_services      optional. Used by deploy-one-db.sh to build/start services
 #                         and by deploy-vps.yml debug_dump (logs are dumped via
 #                         `docker compose ps --services`, this is informational only)
@@ -39,6 +41,7 @@ sites:
     # No db block: recipes owns the postgres admin role/DB itself.
     health_path: /api/health
     compose_services: [recipes-meilisearch, recipes-backend, recipes-frontend]
+    backup_volumes: [uploads:recipes_uploads_data, documents:recipes_documents_data]
 
   - id: poetry
     priority: 20
@@ -52,6 +55,7 @@ sites:
       password_var: POETRY_POSTGRES_PASSWORD
     health_path: /api/health
     compose_services: [poetry-backend]
+    backup_volumes: [uploads:poetry_uploads_data]
 
   - id: poetry-staging
     priority: 21
@@ -65,6 +69,7 @@ sites:
       password_var: POETRY_STAGING_POSTGRES_PASSWORD
     health_path: /api/health
     compose_services: [poetry-staging-backend]
+    backup_volumes: [uploads:poetry_staging_uploads_data]
 
   - id: mainpage-404
     priority: 25
@@ -94,6 +99,7 @@ sites:
       password_var: NEWS_POSTGRES_PASSWORD
     health_path: /api/health
     compose_services: [news-backend, news-frontend]
+    backup_volumes: [photos:news_photos_data]
 
   - id: budget
     priority: 50
@@ -107,6 +113,7 @@ sites:
       password_var: BUDGET_POSTGRES_PASSWORD
     health_path: /health
     compose_services: [budget-backend, budget-frontend]
+    backup_volumes: [uploads:budget_uploads_data]
 
   - id: admin-routine
     priority: 70
@@ -130,6 +137,7 @@ sites:
       password_var: ARCHIVE_POSTGRES_PASSWORD
     health_path: /health
     compose_services: [archive-backend, archive-frontend]
+    backup_volumes: [thumbnails:archive_thumbnails_data]
 
   - id: portuguese-expenses
     priority: 110
@@ -143,6 +151,7 @@ sites:
       password_var: PORTUGUESE_EXPENSES_POSTGRES_PASSWORD
     health_path: /health
     compose_services: [portuguese-expenses-backend, portuguese-expenses-frontend]
+    backup_volumes: [uploads:portuguese_expenses_uploads_data]
 
   - id: label-system
     priority: 120

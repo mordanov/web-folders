@@ -86,3 +86,34 @@ yq -r '(.sites + (.workers // []))[] | select(.db) | [.id, .db.db_var, .db.user_
     echo "Syncing role/db for site '$id'..."
     sync_role_db "$app_user" "$app_pw" "$app_db"
   done
+
+# --- backup targets for admin-routine --------------------------------------
+# Non-secret description of what can be backed up per site: DB name + owner and
+# the compose volume keys from `backup_volumes`. admin-routine dumps with the
+# admin role, so no application passwords are written here.
+TARGETS_DIR="${BACKUP_TARGETS_DIR:-/targets}"
+if [ -d "$TARGETS_DIR" ]; then
+  command -v jq >/dev/null 2>&1 || apk add --no-cache jq >/dev/null
+  tab="$(printf '\t')"
+  yq -r '(.sites + (.workers // []))[]
+         | select(.db or .backup_volumes or .id == "recipes")
+         | [.id, (.cert_label // .id), (.db.db_var // "-"), (.db.user_var // "-"),
+            ((.backup_volumes // []) | join(",") | select(length > 0) // "-")] | @tsv' "$SITES_YAML" \
+  | while IFS="$tab" read -r id name db_var user_var vols; do
+      # recipes owns the admin role/db itself, so it has no db block in the manifest.
+      if [ "$id" = "recipes" ] && [ "$db_var" = "-" ]; then
+        db_var=RECIPES_POSTGRES_DB; user_var=RECIPES_POSTGRES_USER
+      fi
+      db_name=""; db_owner=""
+      if [ "$db_var" != "-" ]; then db_name=$(get_env "$db_var"); db_owner=$(get_env "$user_var"); fi
+      [ "$vols" = "-" ] && vols=""
+      [ -z "$db_name$db_owner$vols" ] && continue  # nothing to back up (e.g. db env vars not set)
+      jq -nc --arg name "$name" --arg db "$db_name" --arg owner "$db_owner" --arg vols "$vols" '
+        {($name): {
+          db: (if $db != "" and $owner != "" then {name: $db, owner: $owner} else null end),
+          volumes: ($vols | split(",") | map(select(length > 0) | split(":") | {name: .[0], key: .[1]}))
+        }}'
+    done | jq -s '{sites: add}' > "$TARGETS_DIR/backup-targets.json.tmp"
+  mv "$TARGETS_DIR/backup-targets.json.tmp" "$TARGETS_DIR/backup-targets.json"
+  echo "Wrote $TARGETS_DIR/backup-targets.json"
+fi

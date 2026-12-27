@@ -134,6 +134,7 @@ services:
       EPAM_CHATBOT_POSTGRES_PASSWORD: ${EPAM_CHATBOT_POSTGRES_PASSWORD:?EPAM_CHATBOT_POSTGRES_PASSWORD is required}
     volumes:
       - ./scripts/sync-app-db-users.sh:/usr/local/bin/sync-app-db-users.sh:ro
+      - backup_targets_data:/targets  # backup-targets.json for admin-routine
       - ./sites.yaml:/etc/web-folders/sites.yaml:ro
     entrypoint: ["/bin/sh", "/usr/local/bin/sync-app-db-users.sh"]
     depends_on:
@@ -503,20 +504,17 @@ services:
       BACKUP_S3_FORCE_PATH_STYLE: ${ADMIN_ROUTINE_BACKUP_S3_FORCE_PATH_STYLE:-${ARCHIVE_S3_FORCE_PATH_STYLE:-1}}
     volumes:
       - admin_routine_backups_data:/app/backups
-      - recipes_uploads_data:/mnt/recipes_uploads
-      - recipes_documents_data:/mnt/recipes_documents
-      - poetry_uploads_data:/mnt/poetry_uploads
-      - news_photos_data:/mnt/news_photos
-      - budget_uploads_data:/mnt/budget_uploads
-      - archive_thumbnails_data:/mnt/archive_thumbnails
-      - portuguese_expenses_uploads_data:/mnt/portuguese_expenses_uploads
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./ci-repos.yaml:/etc/admin-routine/ci-repos.yaml:ro
+      - admin_routine_data:/app/data  # per-site backup settings edited in the UI
+      - backup_targets_data:/etc/admin-routine/targets:ro  # what can be backed up, rendered by db-password-sync
     expose:
       - "8000"
     depends_on:
       recipes-db:
         condition: service_healthy
+      db-password-sync:
+        condition: service_completed_successfully
 
   admin-routine-frontend:
     image: ghcr.io/mordanov/admin-routine-frontend:latest
@@ -1371,6 +1369,8 @@ volumes:
   news_photos_data:
   budget_uploads_data:
   admin_routine_backups_data:
+  admin_routine_data:
+  backup_targets_data:
   archive_thumbnails_data:
   fuel_weather_bot_data:
   portuguese_expenses_uploads_data:

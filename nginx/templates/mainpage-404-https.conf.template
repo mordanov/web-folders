@@ -16,3 +16,17 @@ server {
     }
 }
 
+
+# Catch-all for unknown hostnames. Browsers show a certificate-name warning here
+# unless a wildcard cert is used; plain-HTTP requests redirect cleanly.
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    server_name _;
+
+    ssl_certificate /etc/letsencrypt/live/${MAINPAGE_404_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${MAINPAGE_404_DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    return 302 https://${MAINPAGE_404_DOMAIN}/;
+}

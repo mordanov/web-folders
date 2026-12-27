@@ -1,0 +1,142 @@
+[
+  {
+    "icon": "miveralta_recipes.png",
+    "url": "https://recipes.{domain}",
+    "label": {
+      "ru": "Рецепты нашей семьи",
+      "en": "Family Recipes",
+      "fr": "Recettes de famille",
+      "es": "Recetas familiares"
+    }
+  },
+  {
+    "icon": "miveralta_notifications.png",
+    "url": "https://reminders2.{domain}",
+    "label": {
+      "ru": "Напоминания",
+      "en": "Reminders",
+      "fr": "Rappels",
+      "es": "Recordatorios"
+    }
+  },
+  {
+    "icon": "miveralta_familyphotos.png",
+    "url": "https://archive.{domain}",
+    "label": {
+      "ru": "Семейный архив",
+      "en": "Family Archive",
+      "fr": "Archives familiales",
+      "es": "Archivo familiar"
+    }
+  },
+  {
+    "icon": "miveralta_news.png",
+    "url": "https://news.{domain}",
+    "label": {
+      "ru": "Лента новостей",
+      "en": "News Feed",
+      "fr": "Fil d'actualites",
+      "es": "Noticias"
+    }
+  },
+  {
+    "icon": "miveralta_budget.png",
+    "url": "https://budget.{domain}",
+    "label": {
+      "ru": "Бюджет семьи",
+      "en": "Family Budget",
+      "fr": "Budget familial",
+      "es": "Presupuesto familiar"
+    }
+  },
+  {
+    "icon": "miveralta_admin.png",
+    "url": "https://admin.{domain}",
+    "label": {
+      "ru": "Консоль администратора",
+      "en": "Admin Console",
+      "fr": "Console d'administration",
+      "es": "Consola de administracion"
+    }
+  },
+  {
+    "icon": "miveralta_timeline.png",
+    "url": "https://timeline.{domain}",
+    "label": {
+      "ru": "История перемещений",
+      "en": "Location History",
+      "fr": "Historique des deplacements",
+      "es": "Historial de ubicaciones"
+    }
+  },
+  {
+    "icon": "miveralta_homeresources.png",
+    "url": "https://home-resources.{domain}",
+    "label": {
+      "ru": "Потребление ресурсов",
+      "en": "Resource Usage",
+      "fr": "Consommation des ressources",
+      "es": "Consumo de recursos"
+    }
+  },
+  {
+    "icon": "miveralta_expenses.png",
+    "url": "https://portugal2026.{domain}",
+    "label": {
+      "ru": "Расходы в путешествиях",
+      "en": "Travel Expenses",
+      "fr": "Depenses de voyage",
+      "es": "Gastos de viaje"
+    }
+  },
+  {
+    "icon": "miveralta_movies.png",
+    "url": "https://movies.{domain}",
+    "label": {
+      "ru": "Каталог фильмов",
+      "en": "Movie Catalog",
+      "fr": "Catalogue de films",
+      "es": "Catalogo de peliculas"
+    }
+  },
+  {
+    "icon": "miveralta_assistant.png",
+    "url": "https://assistant.{domain}",
+    "label": {
+      "ru": "Семейный ассистент",
+      "en": "Family Assistant",
+      "fr": "Assistant familial",
+      "es": "Asistente familiar"
+    }
+  },
+  {
+    "icon": "miveralta_mathracers.png",
+    "url": "https://mathracers.{domain}",
+    "label": {
+      "ru": "Математические гонки",
+      "en": "Math Racers",
+      "fr": "Courses de maths",
+      "es": "Carreras de mates"
+    }
+  },
+  {
+    "icon": "miveralta_solfeo.png",
+    "url": "https://solfeo.{domain}",
+    "label": {
+      "ru": "Сольфеджио",
+      "en": "Solfege",
+      "fr": "Solfege",
+      "es": "Solfeo"
+    }
+  },
+  {
+    "icon": "miveralta_fitness.png",
+    "url": "https://fitness.{domain}",
+    "label": {
+      "ru": "Домашние тренировки",
+      "en": "Home Workouts",
+      "fr": "Entrainements a la maison",
+      "es": "Entrenamientos en casa"
+    }
+  }
+]

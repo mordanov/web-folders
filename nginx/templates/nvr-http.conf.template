@@ -1,0 +1,15 @@
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${NVR_SERVER_NAMES};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    # No plain-HTTP proxying: Frigate logins must never travel unencrypted.
+    # Before the certificate exists the site answers 503.
+    location / {
+        return 503;
+    }
+}

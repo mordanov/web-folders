@@ -1,0 +1,25 @@
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${NVR_SERVER_NAMES};
+
+    ssl_certificate /etc/letsencrypt/live/${NVR_PRIMARY_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${NVR_PRIMARY_DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+
+    # Frigate authenticated port. Ports 5000, 8554, 1984, 8555 are never proxied.
+    location / {
+        set $nvr_frigate http://frigate:8971;
+        proxy_pass $nvr_frigate;
+        proxy_http_version 1.1;
+        include /etc/nginx/snippets/proxy-common.conf;
+        # Live view (MSE) runs over WebSocket.
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+}

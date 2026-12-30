@@ -337,3 +337,12 @@ workers:
       password_var: COUNTRIES_ASSISTANT_POSTGRES_PASSWORD
     compose_services: [countries-assistant, countries-assistant-migrate, countries-assistant-bot]
 
+
+  # Frigate NVR (outdoor-cctv). The product stack is deployed separately; this shared
+  # stack owns only the vhost, the certificate and the link to the external cctv-network.
+  - id: nvr
+    priority: 270
+    cert_label: nvr
+    domain:
+      primary_var: NVR_PRIMARY_DOMAIN
+      server_names_var: NVR_SERVER_NAMES
